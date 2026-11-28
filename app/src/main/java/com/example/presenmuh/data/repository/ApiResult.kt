@@ -16,7 +16,7 @@ private val errorGson = Gson()
  * Shared safe API call wrapper converting Retrofit/OkHttp exceptions into clean Indonesian
  * messages without crashing the Compose UI (NFR-18).
  */
-suspend inline fun <T> safeApiCall(crossinline call: suspend () -> T): ApiResult<T> {
+suspend fun <T> safeApiCall(call: suspend () -> T): ApiResult<T> {
     return try {
         ApiResult.Success(call())
     } catch (e: HttpException) {
