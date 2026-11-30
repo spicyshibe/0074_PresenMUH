@@ -66,7 +66,7 @@ fun AsistenDashboardScreen(
 
             AsistenMenuCard(
                 title = "Jadwal Asistensi",
-                subtitle = "Lihat mata kuliah tugas Admin, ubah jadwal per pertemuan, kelola materi 1-8, dan isi presensi",
+                subtitle = "Lihat mata kuliah tugas Admin, atur pertemuan & materi 1-16, dan isi presensi",
                 icon = Icons.Filled.CalendarMonth,
                 onClick = onNavigateJadwal
             )

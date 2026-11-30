@@ -503,7 +503,7 @@ private fun AttendanceRecapCard(jadwal: RekapKehadiranDto) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            val jam = "${log.jamMasuk.take(5)} - ${log.jamKeluar?.take(5) ?: "..."} WIB"
+                            val jam = "${log.jamMasuk?.take(5) ?: "-"} - ${log.jamKeluar?.take(5) ?: "..."} WIB"
                             Text(
                                 text = "P${log.pertemuanKe} • ${log.tanggal.take(10)} ($jam)",
                                 style = MaterialTheme.typography.bodySmall,

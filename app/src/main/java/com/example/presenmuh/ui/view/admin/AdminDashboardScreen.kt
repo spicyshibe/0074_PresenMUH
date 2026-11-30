@@ -76,7 +76,7 @@ fun AdminDashboardScreen(
             )
             AdminMenuCard(
                 title = "Jadwal Asistensi & Mata Kuliah (CRUDS)",
-                subtitle = "Assign mata kuliah ke asisten, tentukan tarif per sesi, dan kelola materi pertemuan",
+                subtitle = "Assign mata kuliah ke asisten, tentukan tarif per sesi, dan atur pertemuan serta materi 1-16",
                 icon = Icons.Filled.CalendarMonth,
                 onClick = onNavigateJadwal
             )
