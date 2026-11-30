@@ -11,11 +11,9 @@
     <string name="title_asisten_dashboard">Dashboard Asisten</string>
     <string name="title_jadwal_list">Jadwal Asistensi</string>
     <string name="title_jadwal_form">Form Mata Kuliah</string>
-    <string name="title_pertemuan_list">Jadwal Tiap Pertemuan</string>
-    <string name="title_pertemuan_form">Ubah Jadwal Pertemuan</string>
-    <string name="title_materi_list">Materi Perkuliahan</string>
-    <string name="title_materi_form">Form Materi</string>
+    <string name="title_pertemuan_list">Atur Pertemuan &amp; Materi</string>
+    <string name="title_pertemuan_form">Form Pertemuan &amp; Materi</string>
     <string name="title_presensi_list">Presensi Kehadiran Asisten</string>
-    <string name="title_presensi_form">Form Presensi Asisten</string>
+    <string name="title_presensi_form">Perbarui Presensi Asisten</string>
     <string name="title_asisten_gaji">Rekap &amp; Honor Saya</string>
 </resources>
