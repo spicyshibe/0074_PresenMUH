@@ -22,8 +22,8 @@ data class LocalReportFile(
 )
 
 /**
- * Generates, saves, lists, and opens local PDF and CSV recap reports
- * satisfying FR-50 through FR-54 and Pedoman D.9 Local File Storage.
+ * Generates, saves, lists, and opens local PDF and CSV reports for
+ * assistant attendance and 8-meeting payroll via FileProvider.
  */
 class FileExportManager(private val context: Context) {
 
@@ -31,8 +31,12 @@ class FileExportManager(private val context: Context) {
         File(context.filesDir, "PresenMUH").apply { if (!exists()) mkdirs() }
     }
 
+    private val indonesianLocale: Locale by lazy {
+        Locale.Builder().setLanguage("id").setRegion("ID").build()
+    }
+
     fun formatIdr(amount: Long): String {
-        val formatter = NumberFormat.getNumberInstance(Locale("in", "ID"))
+        val formatter = NumberFormat.getNumberInstance(indonesianLocale)
         return "IDR ${formatter.format(amount)}"
     }
 
@@ -79,18 +83,23 @@ class FileExportManager(private val context: Context) {
     }
 
     fun exportAttendanceCsv(records: List<RekapKehadiranDto>): LocalReportFile {
-        val file = File(reportsDir, "rekap_kehadiran_${System.currentTimeMillis()}.csv")
+        val file = File(reportsDir, "rekap_kehadiran_asisten_${System.currentTimeMillis()}.csv")
         val sb = StringBuilder()
-        sb.appendLine("Matakuliah,Kelas,Asisten,Pertemuan Terlaksana,NIM Siswa,Nama Siswa,Status Enrollment,Hadir,Izin,Sakit,Alpa")
+        sb.appendLine("NIM Asisten,Nama Asisten,Matakuliah,Kelas,Hadir,Izin,Sakit,Total Sesi,Pertemuan Dibayar,Pertemuan Ke,Tanggal,Jam Masuk,Jam Keluar,Status,Materi")
         for (j in records) {
-            if (j.siswaSummary.isEmpty()) {
-                sb.appendLine("\"${csvEsc(j.matakuliah)}\",\"${csvEsc(j.kelas)}\",\"${csvEsc(j.namaAsisten)}\",${j.totalPertemuanTerlaksana},-,-,-,-,-,-,-")
+            if (j.riwayatPresensi.isEmpty()) {
+                sb.appendLine(
+                    "\"${csvEsc(j.nimAsisten)}\",\"${csvEsc(j.namaAsisten)}\",\"${csvEsc(j.matakuliah)}\"," +
+                        "\"${csvEsc(j.kelas)}\",${j.totalHadir},${j.totalIzin},${j.totalSakit},${j.totalSesiTerlaksana}," +
+                        "${j.pertemuanDibayar},-,-,-,-,-,-"
+                )
             } else {
-                for (s in j.siswaSummary) {
+                for (log in j.riwayatPresensi) {
                     sb.appendLine(
-                        "\"${csvEsc(j.matakuliah)}\",\"${csvEsc(j.kelas)}\",\"${csvEsc(j.namaAsisten)}\"," +
-                            "${j.totalPertemuanTerlaksana},\"${csvEsc(s.nimSiswa)}\",\"${csvEsc(s.namaSiswa)}\"," +
-                            "\"${s.statusEnrollment}\",${s.totalHadir},${s.totalIzin},${s.totalSakit},${s.totalAlpa}"
+                        "\"${csvEsc(j.nimAsisten)}\",\"${csvEsc(j.namaAsisten)}\",\"${csvEsc(j.matakuliah)}\"," +
+                            "\"${csvEsc(j.kelas)}\",${j.totalHadir},${j.totalIzin},${j.totalSakit},${j.totalSesiTerlaksana}," +
+                            "${j.pertemuanDibayar},${log.pertemuanKe},\"${log.tanggal.take(10)}\",\"${log.jamMasuk.take(5)}\"," +
+                            "\"${log.jamKeluar?.take(5) ?: "-"}\",\"${log.statusKehadiran}\",\"${csvEsc(log.materiTitles)}\""
                     )
                 }
             }
@@ -100,13 +109,14 @@ class FileExportManager(private val context: Context) {
     }
 
     fun exportPayrollCsv(records: List<RekapGajiDto>): LocalReportFile {
-        val file = File(reportsDir, "rekap_gaji_${System.currentTimeMillis()}.csv")
+        val file = File(reportsDir, "rekap_gaji_asisten_${System.currentTimeMillis()}.csv")
         val sb = StringBuilder()
-        sb.appendLine("Asisten,NIM Asisten,Matakuliah,Kelas,Jumlah Hadir (Max 8),Tarif Pertemuan,Total Gaji,Status Pembayaran")
+        sb.appendLine("NIM Asisten,Nama Asisten,Matakuliah,Kelas,Periode,Hadir Dihitung (Max 8),Tarif Pertemuan,Bonus,Potongan,Total Gaji,Status Pembayaran,Catatan")
         for (g in records) {
             sb.appendLine(
-                "\"${csvEsc(g.namaAsisten)}\",\"${csvEsc(g.nimAsisten)}\",\"${csvEsc(g.matakuliah)}\"," +
-                    "\"${csvEsc(g.kelas)}\",${g.jumlahHadir},${g.tarifPerPertemuan},${g.totalGaji},\"${g.statusPembayaran}\""
+                "\"${csvEsc(g.nimAsisten)}\",\"${csvEsc(g.namaAsisten)}\",\"${csvEsc(g.matakuliah)}\"," +
+                    "\"${csvEsc(g.kelas)}\",\"${csvEsc(g.periode)}\",${g.jumlahHadir},${g.tarifPerPertemuan}," +
+                    "${g.bonus},${g.potongan},${g.totalGaji},\"${g.statusPembayaran}\",\"${csvEsc(g.catatan.orEmpty())}\""
             )
         }
         file.writeText(sb.toString(), Charsets.UTF_8)
@@ -115,45 +125,49 @@ class FileExportManager(private val context: Context) {
 
     fun exportAttendancePdf(records: List<RekapKehadiranDto>): LocalReportFile {
         val lines = mutableListOf<String>()
-        lines.add("LAPORAN REKAPITULASI KEHADIRAN PERKULIAHAN (PresenMUH)")
+        lines.add("REKAPITULASI KEHADIRAN ASISTEN DOSEN (PresenMUH)")
         lines.add("================================================================")
         for (j in records) {
             lines.add("")
-            lines.add("Matakuliah : ${j.matakuliah} (${j.kelas})")
             lines.add("Asisten    : ${j.namaAsisten} (${j.nimAsisten})")
-            lines.add("Jadwal     : ${j.hari} ${j.jamMulai}-${j.jamSelesai} | ${j.ruangan}")
-            lines.add("Sesi       : ${j.totalPertemuanTerlaksana} / ${j.targetPertemuan} Pertemuan")
-            lines.add("Daftar Siswa:")
-            if (j.siswaSummary.isEmpty()) {
-                lines.add("  - Belum ada siswa terdaftar.")
+            lines.add("Matakuliah : ${j.matakuliah} (${j.kelas}) | ${j.ruangan}")
+            lines.add("Jadwal     : ${j.hari} ${j.jamMulai.take(5)}-${j.jamSelesai.take(5)} WIB")
+            lines.add("Ringkasan  : Hadir=${j.totalHadir}, Izin=${j.totalIzin}, Sakit=${j.totalSakit} (Dibayar: ${j.pertemuanDibayar}/${j.targetPertemuan})")
+            if (j.riwayatPresensi.isEmpty()) {
+                lines.add("  - Belum ada catatan presensi.")
             } else {
-                j.siswaSummary.forEachIndexed { idx, s ->
-                    lines.add("  ${idx + 1}. [${s.nimSiswa}] ${s.namaSiswa} (${s.statusEnrollment}) -> H:${s.totalHadir} I:${s.totalIzin} S:${s.totalSakit} A:${s.totalAlpa}")
+                j.riwayatPresensi.forEach { log ->
+                    val jam = "${log.jamMasuk.take(5)}-${log.jamKeluar?.take(5) ?: "..."}"
+                    val mat = log.materiTitles.ifBlank { "-" }
+                    lines.add("  * P${log.pertemuanKe} | ${log.tanggal.take(10)} | $jam | ${log.statusKehadiran} | Materi: $mat")
                 }
             }
         }
-        return writeLinesToPdf("rekap_kehadiran_${System.currentTimeMillis()}.pdf", lines)
+        return writeLinesToPdf("rekap_kehadiran_asisten_${System.currentTimeMillis()}.pdf", lines)
     }
 
     fun exportPayrollPdf(records: List<RekapGajiDto>): LocalReportFile {
         val lines = mutableListOf<String>()
-        lines.add("SLIP REKAPITULASI HONORARIUM ASISTEN 8 PERTEMUAN (PresenMUH)")
+        lines.add("SLIP REKAP HONORARIUM ASISTEN 8 PERTEMUAN (PresenMUH)")
         lines.add("================================================================")
         var grandTotal = 0L
         records.forEachIndexed { idx, g ->
             grandTotal += g.totalGaji
             lines.add("")
             lines.add("${idx + 1}. ${g.namaAsisten} (${g.nimAsisten})")
-            lines.add("   Kelas        : ${g.matakuliah} - ${g.kelas}")
-            lines.add("   Hadir Dihitung: ${g.jumlahHadir} / 8 Pertemuan (Total Sesi Riil: ${g.rawSesiCount})")
-            lines.add("   Tarif        : ${formatIdr(g.tarifPerPertemuan)} / pertemuan")
-            lines.add("   Total Gaji   : ${formatIdr(g.totalGaji)}")
-            lines.add("   Status Bayar : ${g.statusPembayaran}")
+            lines.add("   Matakuliah  : ${g.matakuliah} - ${g.kelas} (${g.periode})")
+            lines.add("   Hadir       : ${g.jumlahHadir} / 8 Pertemuan (Total HADIR riil: ${g.rawHadirCount})")
+            lines.add("   Tarif/Sesi  : ${formatIdr(g.tarifPerPertemuan)} | Bonus: ${formatIdr(g.bonus)} | Potongan: ${formatIdr(g.potongan)}")
+            lines.add("   Total Gaji  : ${formatIdr(g.totalGaji)}")
+            lines.add("   Status Bayar: ${g.statusPembayaran}")
+            if (!g.catatan.isNullOrBlank()) {
+                lines.add("   Catatan     : ${g.catatan}")
+            }
         }
         lines.add("")
         lines.add("================================================================")
         lines.add("TOTAL KESELURUHAN: ${formatIdr(grandTotal)}")
-        return writeLinesToPdf("rekap_gaji_${System.currentTimeMillis()}.pdf", lines)
+        return writeLinesToPdf("rekap_gaji_asisten_${System.currentTimeMillis()}.pdf", lines)
     }
 
     private fun writeLinesToPdf(filename: String, lines: List<String>): LocalReportFile {
@@ -163,12 +177,12 @@ class FileExportManager(private val context: Context) {
         val pageHeight = 842
         val titlePaint = Paint().apply {
             color = Color.BLACK
-            textSize = 12f
+            textSize = 11.5f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         }
         val bodyPaint = Paint().apply {
             color = Color.DKGRAY
-            textSize = 9.5f
+            textSize = 9f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
         }
 
@@ -186,7 +200,7 @@ class FileExportManager(private val context: Context) {
                 y = 44f
             }
             val paint = if (index == 0) titlePaint else bodyPaint
-            canvas.drawText(line, 32f, y, paint)
+            canvas.drawText(line.take(92), 28f, y, paint)
             y += 16f
         }
         doc.finishPage(page)
