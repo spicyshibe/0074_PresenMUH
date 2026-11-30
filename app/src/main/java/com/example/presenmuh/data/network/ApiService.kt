@@ -43,7 +43,7 @@ interface ApiService {
     @DELETE("api/users/{id}")
     suspend fun deleteUser(@Path("id") id: Int): ApiResponse<Any>
 
-    // === Jadwal CRUDS ===
+    // === Jadwal Asistensi & Atur Pertemuan + Materi 1..16 ===
     @GET("api/jadwal")
     suspend fun listJadwal(
         @Query("q") q: String? = null,
@@ -71,39 +71,26 @@ interface ApiService {
         @Query("q") q: String? = null
     ): ApiResponse<List<JadwalPertemuanDto>>
 
+    @POST("api/jadwal/{jadwalId}/pertemuan")
+    suspend fun createPertemuanJadwal(
+        @Path("jadwalId") jadwalId: Int,
+        @Body request: JadwalPertemuanMutationRequest
+    ): ApiResponse<JadwalPertemuanDto>
+
     @PUT("api/jadwal/{jadwalId}/pertemuan/{pertemuanId}")
     suspend fun updatePertemuanJadwal(
         @Path("jadwalId") jadwalId: Int,
         @Path("pertemuanId") pertemuanId: Int,
-        @Body request: JadwalPertemuanUpdateRequest
+        @Body request: JadwalPertemuanMutationRequest
     ): ApiResponse<JadwalPertemuanDto>
 
-    // === Materi 1..8 CRUDS ===
-    @GET("api/materi")
-    suspend fun listMateri(
-        @Query("jadwalId") jadwalId: Int? = null,
-        @Query("q") q: String? = null
-    ): ApiResponse<List<MateriDto>>
+    @DELETE("api/jadwal/{jadwalId}/pertemuan/{pertemuanId}")
+    suspend fun deletePertemuanJadwal(
+        @Path("jadwalId") jadwalId: Int,
+        @Path("pertemuanId") pertemuanId: Int
+    ): ApiResponse<Any>
 
-    @GET("api/materi/{id}")
-    suspend fun getMateriById(@Path("id") id: Int): ApiResponse<MateriDto>
-
-    @POST("api/materi")
-    suspend fun createMateri(@Body request: MateriRequest): ApiResponse<MateriDto>
-
-    @PUT("api/materi/{id}")
-    suspend fun updateMateri(
-        @Path("id") id: Int,
-        @Body request: MateriRequest
-    ): ApiResponse<MateriDto>
-
-    @DELETE("api/materi/{id}")
-    suspend fun deleteMateri(@Path("id") id: Int): ApiResponse<Any>
-
-    // === Presensi Kehadiran Asisten CRUDS ===
-    @GET("api/presensi/prepare/{jadwalId}")
-    suspend fun preparePresensi(@Path("jadwalId") jadwalId: Int): ApiResponse<PresensiPrepareDto>
-
+    // === Presensi Kehadiran Asisten (Auto-synced per Pertemuan) ===
     @GET("api/presensi")
     suspend fun listPresensi(
         @Query("jadwalId") jadwalId: Int? = null,
@@ -112,9 +99,6 @@ interface ApiService {
 
     @GET("api/presensi/{id}")
     suspend fun getPresensiById(@Path("id") id: Int): ApiResponse<PresensiDto>
-
-    @POST("api/presensi")
-    suspend fun createPresensi(@Body request: PresensiRequest): ApiResponse<PresensiDto>
 
     @PUT("api/presensi/{id}")
     suspend fun updatePresensi(
