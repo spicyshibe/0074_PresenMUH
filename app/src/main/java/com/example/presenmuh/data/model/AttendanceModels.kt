@@ -2,12 +2,6 @@ package com.example.presenmuh.data.model
 
 import com.google.gson.annotations.SerializedName
 
-data class ActiveStudentDto(
-    @SerializedName("id_siswa") val idSiswa: Int = 0,
-    @SerializedName("nama_siswa") val namaSiswa: String = "",
-    @SerializedName("nim_siswa") val nimSiswa: String = ""
-)
-
 data class MateriOptionDto(
     val id: Int = 0,
     @SerializedName("pertemuan_ke") val pertemuanKe: Int = 1,
@@ -19,18 +13,7 @@ data class PresensiPrepareDto(
     @SerializedName("next_pertemuan_ke") val nextPertemuanKe: Int = 1,
     @SerializedName("server_tanggal") val serverTanggal: String = "",
     @SerializedName("server_jam_masuk") val serverJamMasuk: String = "",
-    @SerializedName("active_students") val activeStudents: List<ActiveStudentDto> = emptyList(),
     @SerializedName("available_materi") val availableMateri: List<MateriOptionDto> = emptyList()
-)
-
-data class PresensiDetailDto(
-    val id: Int = 0,
-    @SerializedName("id_presensi") val idPresensi: Int = 0,
-    @SerializedName("id_siswa") val idSiswa: Int = 0,
-    @SerializedName("status_kehadiran") val statusKehadiran: String = "HADIR",
-    val keterangan: String? = null,
-    @SerializedName("nama_siswa") val namaSiswa: String = "",
-    @SerializedName("nim_siswa") val nimSiswa: String = ""
 )
 
 data class PresensiDto(
@@ -40,23 +23,16 @@ data class PresensiDto(
     @SerializedName("pertemuan_ke") val pertemuanKe: Int = 1,
     val tanggal: String = "",
     @SerializedName("jam_masuk") val jamMasuk: String = "",
+    @SerializedName("jam_keluar") val jamKeluar: String? = null,
+    @SerializedName("status_kehadiran") val statusKehadiran: String = "HADIR",
     @SerializedName("catatan_kegiatan") val catatanKegiatan: String? = null,
     @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null,
     val matakuliah: String? = null,
     val kelas: String? = null,
+    val ruangan: String? = null,
     @SerializedName("nama_asisten") val namaAsisten: String? = null,
-    @SerializedName("hadir_count") val hadirCount: Int = 0,
-    @SerializedName("izin_count") val izinCount: Int = 0,
-    @SerializedName("sakit_count") val sakitCount: Int = 0,
-    @SerializedName("alpa_count") val alpaCount: Int = 0,
-    @SerializedName("materi_list") val materiList: List<MateriOptionDto> = emptyList(),
-    val details: List<PresensiDetailDto> = emptyList()
-)
-
-data class PresensiDetailInput(
-    @SerializedName("id_siswa") val idSiswa: Int,
-    @SerializedName("status_kehadiran") val statusKehadiran: String,
-    val keterangan: String? = null
+    @SerializedName("nim_asisten") val nimAsisten: String? = null,
+    @SerializedName("materi_list") val materiList: List<MateriOptionDto> = emptyList()
 )
 
 data class PresensiRequest(
@@ -64,21 +40,23 @@ data class PresensiRequest(
     @SerializedName("pertemuan_ke") val pertemuanKe: Int,
     val tanggal: String? = null,
     @SerializedName("jam_masuk") val jamMasuk: String? = null,
+    @SerializedName("jam_keluar") val jamKeluar: String? = null,
+    @SerializedName("status_kehadiran") val statusKehadiran: String = "HADIR",
     @SerializedName("catatan_kegiatan") val catatanKegiatan: String? = null,
     @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null,
-    @SerializedName("materi_ids") val materiIds: List<Int> = emptyList(),
-    val details: List<PresensiDetailInput> = emptyList()
+    @SerializedName("materi_ids") val materiIds: List<Int> = emptyList()
 )
 
-data class SiswaSummaryDto(
-    @SerializedName("id_siswa") val idSiswa: Int = 0,
-    @SerializedName("nama_siswa") val namaSiswa: String = "",
-    @SerializedName("nim_siswa") val nimSiswa: String = "",
-    @SerializedName("status_enrollment") val statusEnrollment: String = "NONAKTIF",
-    @SerializedName("total_hadir") val totalHadir: Int = 0,
-    @SerializedName("total_izin") val totalIzin: Int = 0,
-    @SerializedName("total_sakit") val totalSakit: Int = 0,
-    @SerializedName("total_alpa") val totalAlpa: Int = 0
+data class RekapPresensiLogDto(
+    val id: Int = 0,
+    @SerializedName("id_jadwal") val idJadwal: Int = 0,
+    @SerializedName("pertemuan_ke") val pertemuanKe: Int = 1,
+    val tanggal: String = "",
+    @SerializedName("jam_masuk") val jamMasuk: String = "",
+    @SerializedName("jam_keluar") val jamKeluar: String? = null,
+    @SerializedName("status_kehadiran") val statusKehadiran: String = "HADIR",
+    @SerializedName("catatan_kegiatan") val catatanKegiatan: String? = null,
+    @SerializedName("materi_titles") val materiTitles: String = ""
 )
 
 data class RekapKehadiranDto(
@@ -93,8 +71,13 @@ data class RekapKehadiranDto(
     @SerializedName("id_asisten") val idAsisten: Int = 0,
     @SerializedName("nama_asisten") val namaAsisten: String = "",
     @SerializedName("nim_asisten") val nimAsisten: String = "",
-    @SerializedName("total_pertemuan_terlaksana") val totalPertemuanTerlaksana: Int = 0,
-    @SerializedName("siswa_summary") val siswaSummary: List<SiswaSummaryDto> = emptyList()
+    @SerializedName("email_asisten") val emailAsisten: String = "",
+    @SerializedName("total_hadir") val totalHadir: Int = 0,
+    @SerializedName("total_izin") val totalIzin: Int = 0,
+    @SerializedName("total_sakit") val totalSakit: Int = 0,
+    @SerializedName("total_sesi_terlaksana") val totalSesiTerlaksana: Int = 0,
+    @SerializedName("pertemuan_dibayar") val pertemuanDibayar: Int = 0,
+    @SerializedName("riwayat_presensi") val riwayatPresensi: List<RekapPresensiLogDto> = emptyList()
 )
 
 data class RekapGajiDto(
@@ -103,48 +86,34 @@ data class RekapGajiDto(
     @SerializedName("id_jadwal") val idJadwal: Int = 0,
     @SerializedName("jumlah_hadir") val jumlahHadir: Int = 0,
     @SerializedName("tarif_per_pertemuan") val tarifPerPertemuan: Long = 50000L,
+    val bonus: Long = 0L,
+    val potongan: Long = 0L,
     @SerializedName("total_gaji") val totalGaji: Long = 0L,
     val periode: String = "",
     @SerializedName("status_pembayaran") val statusPembayaran: String = "BELUM_DIBAYAR",
+    val catatan: String? = null,
+    @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null,
     @SerializedName("nama_asisten") val namaAsisten: String = "",
     @SerializedName("nim_asisten") val nimAsisten: String = "",
+    @SerializedName("email_asisten") val emailAsisten: String = "",
     val matakuliah: String = "",
     val kelas: String = "",
+    val hari: String = "",
     @SerializedName("target_pertemuan") val targetPertemuan: Int = 8,
+    @SerializedName("raw_hadir_count") val rawHadirCount: Int = 0,
     @SerializedName("raw_sesi_count") val rawSesiCount: Int = 0
+)
+
+data class RekapGajiMutationRequest(
+    @SerializedName("id_jadwal") val idJadwal: Int? = null,
+    val periode: String,
+    val bonus: Long = 0L,
+    val potongan: Long = 0L,
+    @SerializedName("status_pembayaran") val statusPembayaran: String = "BELUM_DIBAYAR",
+    val catatan: String? = null,
+    @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null
 )
 
 data class UpdatePaymentStatusRequest(
     @SerializedName("status_pembayaran") val statusPembayaran: String
-)
-
-data class SiswaClassDto(
-    @SerializedName("enrollment_id") val enrollmentId: Int = 0,
-    @SerializedName("status_enrollment") val statusEnrollment: String = "NONAKTIF",
-    @SerializedName("tanggal_enroll") val tanggalEnroll: String = "",
-    @SerializedName("catatan_enroll") val catatanEnroll: String? = null,
-    @SerializedName("id_jadwal") val idJadwal: Int = 0,
-    val matakuliah: String = "",
-    val kelas: String = "",
-    val hari: String = "",
-    @SerializedName("jam_mulai") val jamMulai: String = "",
-    @SerializedName("jam_selesai") val jamSelesai: String = "",
-    val ruangan: String = "",
-    @SerializedName("target_pertemuan") val targetPertemuan: Int = 8,
-    @SerializedName("nama_asisten") val namaAsisten: String = ""
-)
-
-data class SiswaAttendanceHistoryDto(
-    val id: Int = 0,
-    @SerializedName("status_kehadiran") val statusKehadiran: String = "HADIR",
-    val keterangan: String? = null,
-    @SerializedName("id_presensi") val idPresensi: Int = 0,
-    @SerializedName("id_jadwal") val idJadwal: Int = 0,
-    @SerializedName("pertemuan_ke") val pertemuanKe: Int = 1,
-    val tanggal: String = "",
-    @SerializedName("jam_masuk") val jamMasuk: String = "",
-    @SerializedName("catatan_kegiatan") val catatanKegiatan: String? = null,
-    val matakuliah: String = "",
-    val kelas: String = "",
-    @SerializedName("nama_asisten") val namaAsisten: String = ""
 )
