@@ -21,6 +21,8 @@ import com.example.presenmuh.ui.view.asisten.JadwalFormScreen
 import com.example.presenmuh.ui.view.asisten.JadwalListScreen
 import com.example.presenmuh.ui.view.asisten.MateriFormScreen
 import com.example.presenmuh.ui.view.asisten.MateriListScreen
+import com.example.presenmuh.ui.view.asisten.PertemuanFormScreen
+import com.example.presenmuh.ui.view.asisten.PertemuanListScreen
 import com.example.presenmuh.ui.view.asisten.PresensiFormScreen
 import com.example.presenmuh.ui.view.asisten.PresensiListScreen
 import com.example.presenmuh.ui.view.auth.LoginScreen
@@ -189,7 +191,6 @@ fun HostNavigasi(
         composable(DestinasiAsistenDashboard.route) {
             AsistenDashboardScreen(
                 namaAsisten = authViewModel.currentNama().ifBlank { "Asisten" },
-                onNavigatePresensi = { navController.navigate("${DestinasiPresensiList.route}/0") },
                 onNavigateJadwal = { navController.navigate(DestinasiJadwalList.route) },
                 onNavigateGaji = { navController.navigate(DestinasiAsistenGaji.route) },
                 onLogout = performLogout
@@ -198,11 +199,18 @@ fun HostNavigasi(
 
         composable(DestinasiJadwalList.route) {
             val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            val isAdmin = authViewModel.currentRole().equals("ADMIN", ignoreCase = true)
             JadwalListScreen(
+                isAdmin = isAdmin,
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToForm = { jadwalId ->
-                    navController.navigate("${DestinasiJadwalForm.route}/$jadwalId")
+                    if (isAdmin) {
+                        navController.navigate("${DestinasiJadwalForm.route}/$jadwalId")
+                    }
+                },
+                onNavigateToPertemuan = { jadwalId ->
+                    navController.navigate("${DestinasiPertemuanList.route}/$jadwalId")
                 },
                 onNavigateToMateri = { jadwalId ->
                     navController.navigate("${DestinasiMateriList.route}/$jadwalId")
@@ -222,6 +230,40 @@ fun HostNavigasi(
             JadwalFormScreen(
                 jadwalId = jadwalId,
                 isAdmin = authViewModel.currentRole().equals("ADMIN", ignoreCase = true),
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = DestinasiPertemuanList.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiPertemuanList.jadwalIdArg) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val jadwalId = backStackEntry.arguments?.getInt(DestinasiPertemuanList.jadwalIdArg) ?: 0
+            val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            PertemuanListScreen(
+                jadwalId = jadwalId,
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToEdit = { jId, pId ->
+                    navController.navigate("${DestinasiPertemuanForm.route}/$jId/$pId")
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiPertemuanForm.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiPertemuanForm.jadwalIdArg) { type = NavType.IntType },
+                navArgument(DestinasiPertemuanForm.pertemuanIdArg) { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val jadwalId = backStackEntry.arguments?.getInt(DestinasiPertemuanForm.jadwalIdArg) ?: 0
+            val pertemuanId = backStackEntry.arguments?.getInt(DestinasiPertemuanForm.pertemuanIdArg) ?: 0
+            val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            PertemuanFormScreen(
+                jadwalId = jadwalId,
+                pertemuanId = pertemuanId,
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() }
             )
