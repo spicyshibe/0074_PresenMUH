@@ -23,26 +23,16 @@ object DestinasiAdminDashboard : DestinasiNavigasi {
     override val titleRes = R.string.title_admin_dashboard
 }
 
-object DestinasiSiswaList : DestinasiNavigasi {
-    override val route = "siswa_list"
-    override val titleRes = R.string.title_siswa_list
+object DestinasiAsistenList : DestinasiNavigasi {
+    override val route = "asisten_list"
+    override val titleRes = R.string.title_asisten_list
 }
 
-object DestinasiSiswaForm : DestinasiNavigasi {
-    override val route = "siswa_form"
-    override val titleRes = R.string.title_siswa_form
+object DestinasiAsistenForm : DestinasiNavigasi {
+    override val route = "asisten_form"
+    override val titleRes = R.string.title_asisten_form
     const val userIdArg = "userId"
     val routeWithArgs = "$route/{$userIdArg}"
-}
-
-object DestinasiEnrollment : DestinasiNavigasi {
-    override val route = "enrollment"
-    override val titleRes = R.string.title_enrollment
-}
-
-object DestinasiAsistenManage : DestinasiNavigasi {
-    override val route = "asisten_manage"
-    override val titleRes = R.string.title_asisten_manage
 }
 
 object DestinasiAdminRekap : DestinasiNavigasi {
@@ -50,7 +40,14 @@ object DestinasiAdminRekap : DestinasiNavigasi {
     override val titleRes = R.string.title_admin_rekap
 }
 
-// === Role ASISTEN ===
+object DestinasiRekapGajiForm : DestinasiNavigasi {
+    override val route = "rekap_gaji_form"
+    override val titleRes = R.string.title_rekap_gaji_form
+    const val gajiIdArg = "gajiId"
+    val routeWithArgs = "$route/{$gajiIdArg}"
+}
+
+// === Role ASISTEN (dan monitoring ADMIN) ===
 object DestinasiAsistenDashboard : DestinasiNavigasi {
     override val route = "asisten_dashboard"
     override val titleRes = R.string.title_asisten_dashboard
@@ -101,10 +98,4 @@ object DestinasiPresensiForm : DestinasiNavigasi {
 object DestinasiAsistenGaji : DestinasiNavigasi {
     override val route = "asisten_gaji"
     override val titleRes = R.string.title_asisten_gaji
-}
-
-// === Role SISWA ===
-object DestinasiSiswaDashboard : DestinasiNavigasi {
-    override val route = "siswa_dashboard"
-    override val titleRes = R.string.title_siswa_dashboard
 }
