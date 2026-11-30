@@ -98,7 +98,7 @@ class FileExportManager(private val context: Context) {
                     sb.appendLine(
                         "\"${csvEsc(j.nimAsisten)}\",\"${csvEsc(j.namaAsisten)}\",\"${csvEsc(j.matakuliah)}\"," +
                             "\"${csvEsc(j.kelas)}\",${j.totalHadir},${j.totalIzin},${j.totalSakit},${j.totalSesiTerlaksana}," +
-                            "${j.pertemuanDibayar},${log.pertemuanKe},\"${log.tanggal.take(10)}\",\"${log.jamMasuk.take(5)}\"," +
+                            "${j.pertemuanDibayar},${log.pertemuanKe},\"${log.tanggal.take(10)}\",\"${log.jamMasuk?.take(5) ?: "-"}\"," +
                             "\"${log.jamKeluar?.take(5) ?: "-"}\",\"${log.statusKehadiran}\",\"${csvEsc(log.materiTitles)}\""
                     )
                 }
@@ -137,7 +137,7 @@ class FileExportManager(private val context: Context) {
                 lines.add("  - Belum ada catatan presensi.")
             } else {
                 j.riwayatPresensi.forEach { log ->
-                    val jam = "${log.jamMasuk.take(5)}-${log.jamKeluar?.take(5) ?: "..."}"
+                    val jam = "${log.jamMasuk?.take(5) ?: "-"}-${log.jamKeluar?.take(5) ?: "..."}"
                     val mat = log.materiTitles.ifBlank { "-" }
                     lines.add("  * P${log.pertemuanKe} | ${log.tanggal.take(10)} | $jam | ${log.statusKehadiran} | Materi: $mat")
                 }
