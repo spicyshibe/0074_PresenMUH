@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.data.local.FileExportManager
 import com.example.presenmuh.data.local.LocalReportFile
+import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.RekapGajiDto
+import com.example.presenmuh.data.model.RekapGajiMutationRequest
 import com.example.presenmuh.data.model.RekapKehadiranDto
 import com.example.presenmuh.data.repository.ApiResult
+import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.RekapRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +21,8 @@ import kotlinx.coroutines.launch
 data class RekapUiState(
     val attendanceRecap: List<RekapKehadiranDto> = emptyList(),
     val payrollRecap: List<RekapGajiDto> = emptyList(),
+    val schedules: List<JadwalDto> = emptyList(),
+    val selectedPayroll: RekapGajiDto? = null,
     val savedFiles: List<LocalReportFile> = emptyList(),
     val previewFileText: String? = null,
     val previewFileName: String? = null,
@@ -29,6 +34,7 @@ data class RekapUiState(
 
 class RekapViewModel(
     private val rekapRepository: RekapRepository,
+    private val jadwalRepository: JadwalRepository,
     private val fileExportManager: FileExportManager
 ) : ViewModel() {
 
@@ -40,7 +46,7 @@ class RekapViewModel(
     fun loadAll(query: String = _uiState.value.searchQuery) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, searchQuery = query) }
-            val attRes = rekapRepository.getRekapKehadiran()
+            val attRes = rekapRepository.getRekapKehadiran(query = query)
             val payRes = rekapRepository.getRekapGaji(query = query)
             val files = fileExportManager.listSavedReports()
 
@@ -56,6 +62,86 @@ class RekapViewModel(
         }
     }
 
+    fun loadPayrollForm(gajiId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val jadwalRes = jadwalRepository.listJadwal()
+            val schedulesList = (jadwalRes as? ApiResult.Success)?.data ?: emptyList()
+
+            if (gajiId <= 0) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        schedules = schedulesList,
+                        selectedPayroll = null,
+                        errorMessage = (jadwalRes as? ApiResult.Error)?.message
+                    )
+                }
+            } else {
+                when (val detRes = rekapRepository.getRekapGajiById(gajiId)) {
+                    is ApiResult.Success -> _uiState.update {
+                        it.copy(isLoading = false, schedules = schedulesList, selectedPayroll = detRes.data)
+                    }
+                    is ApiResult.Error -> _uiState.update {
+                        it.copy(isLoading = false, schedules = schedulesList, errorMessage = detRes.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun savePayroll(
+        gajiId: Int?,
+        jadwalId: Int?,
+        periode: String,
+        bonusText: String,
+        potonganText: String,
+        statusPembayaran: String,
+        catatan: String,
+        dynamicFields: Map<String, String>?,
+        onSaved: () -> Unit
+    ) {
+        if ((gajiId == null || gajiId <= 0) && (jadwalId == null || jadwalId <= 0)) {
+            _uiState.update { it.copy(errorMessage = "Pilih jadwal perkuliahan terlebih dahulu.") }
+            return
+        }
+        if (periode.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Periode gaji wajib diisi.") }
+            return
+        }
+        val bonus = bonusText.ifBlank { "0" }.toLongOrNull()
+        val potongan = potonganText.ifBlank { "0" }.toLongOrNull()
+        if (bonus == null || bonus < 0L || potongan == null || potongan < 0L) {
+            _uiState.update { it.copy(errorMessage = "Bonus dan potongan harus bernilai angka >= 0.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val req = RekapGajiMutationRequest(
+                idJadwal = if (gajiId == null || gajiId <= 0) jadwalId else null,
+                periode = periode.trim(),
+                bonus = bonus,
+                potongan = potongan,
+                statusPembayaran = statusPembayaran,
+                catatan = catatan.trim().takeIf { it.isNotEmpty() },
+                dynamicFields = dynamicFields
+            )
+            val res = if (gajiId == null || gajiId <= 0) {
+                rekapRepository.createRekapGaji(req)
+            } else {
+                rekapRepository.updateRekapGaji(gajiId, req)
+            }
+            when (res) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                    onSaved()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
     fun togglePaymentStatus(item: RekapGajiDto) {
         val next = if (item.statusPembayaran == "SUDAH_DIBAYAR") "BELUM_DIBAYAR" else "SUDAH_DIBAYAR"
         viewModelScope.launch {
@@ -63,6 +149,19 @@ class RekapViewModel(
             when (val res = rekapRepository.updatePaymentStatus(item.id, next)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(infoMessage = "Status pembayaran diperbarui ke $next.") }
+                    loadAll()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun deletePayroll(gajiId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = rekapRepository.deleteRekapGaji(gajiId)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(infoMessage = "Slip rekap gaji berhasil dihapus.") }
                     loadAll()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
