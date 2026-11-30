@@ -28,14 +28,7 @@ object PenyediaViewModel {
         }
         initializer {
             val container = presenMuhApp().container
-            MateriViewModel(materiRepository = container.materiRepository)
-        }
-        initializer {
-            val container = presenMuhApp().container
-            PresensiViewModel(
-                presensiRepository = container.presensiRepository,
-                jadwalRepository = container.jadwalRepository
-            )
+            PresensiViewModel(presensiRepository = container.presensiRepository)
         }
         initializer {
             val container = presenMuhApp().container

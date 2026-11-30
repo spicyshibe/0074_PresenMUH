@@ -80,21 +80,6 @@ object DestinasiPertemuanForm : DestinasiNavigasi {
     val routeWithArgs = "$route/{$jadwalIdArg}/{$pertemuanIdArg}"
 }
 
-object DestinasiMateriList : DestinasiNavigasi {
-    override val route = "materi_list"
-    override val titleRes = R.string.title_materi_list
-    const val jadwalIdArg = "jadwalId"
-    val routeWithArgs = "$route/{$jadwalIdArg}"
-}
-
-object DestinasiMateriForm : DestinasiNavigasi {
-    override val route = "materi_form"
-    override val titleRes = R.string.title_materi_form
-    const val jadwalIdArg = "jadwalId"
-    const val materiIdArg = "materiId"
-    val routeWithArgs = "$route/{$jadwalIdArg}/{$materiIdArg}"
-}
-
 object DestinasiPresensiList : DestinasiNavigasi {
     override val route = "presensi_list"
     override val titleRes = R.string.title_presensi_list
