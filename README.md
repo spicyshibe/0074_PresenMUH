@@ -27,9 +27,9 @@ Program Studi Teknologi Informasi, Universitas Muhammadiyah Yogyakarta
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **1** | **Otentikasi & Sesi (JWT)** | Semua | Auth | ✅ Selesai | Login, Register (`ASISTEN`/`ADMIN`), Refresh Token otomatis, Logout, & URL Server |
 | **2** | **Manajemen User Asisten** | Admin | CRUDS 1 | ✅ Selesai | Tambah user baru asisten, ubah profil, hapus, cari + `dynamic_fields` |
-| **3** | **Jadwal Asistensi & Tiap Pertemuan** | Admin (Matkul) & Asisten (Pertemuan) | CRUDS 2 | ✅ Selesai | Admin kelola mata kuliah & tarif; Asisten ubah jadwal pertemuan pada matkulnya |
-| **4** | **Judul Materi Perkuliahan (1–8)** | Asisten & Admin | CRUDS 3 | ✅ Selesai | Tambah, baca, ubah, hapus, cari judul materi pertemuan 1–8 per jadwal |
-| **5** | **Presensi Kehadiran Asisten** | Asisten & Admin | CRUDS 4 | ✅ Selesai | Presensi check-in/out WIB (`HADIR`/`IZIN`/`SAKIT`), tautan materi & berita acara |
+| **3** | **Jadwal Asistensi (Mata Kuliah)** | Admin | CRUDS 2 | ✅ Selesai | Admin kelola mata kuliah, penugasan asisten, target 1–16 pertemuan, & tarif sesi |
+| **4** | **Atur Pertemuan & Materi (1–16)** | Asisten & Admin | CRUDS 3 | ✅ Selesai | Disatukan per pertemuan (1–16): hari, tanggal, jam, ruang, judul & deskripsi materi |
+| **5** | **Presensi Kehadiran Asisten** | Asisten & Admin | CRUDS 4 | ✅ Selesai | Terbentuk otomatis per pertemuan; input status (`HADIR`/`IZIN`/`SAKIT`), jam, & deskripsi |
 | **6** | **Rekap Kehadiran & Gaji 8 Pertemuan** | Admin & Asisten | CRUDS 5 | ✅ Selesai | Hitung otomatis maks 8 pertemuan `HADIR` × tarif (+ bonus/potongan) & CRUDS Admin |
 | **7** | **Ekspor Laporan (PDF & CSV)** | Admin & Asisten | File Storage | ✅ Selesai | Simpan, pratinjau isi, dan buka laporan PDF / CSV lokal via `FileProvider` |
 
