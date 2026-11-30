@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
@@ -21,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.LocalReportFile
@@ -39,13 +44,15 @@ private enum class ExportTarget {
 @Composable
 fun AdminRekapScreen(
     viewModel: RekapViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToGajiForm: (Int) -> Unit
 ) {
     RekapDashboardContent(
         title = stringResource(R.string.title_admin_rekap),
         isAdmin = true,
         viewModel = viewModel,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onNavigateToGajiForm = onNavigateToGajiForm
     )
 }
 
@@ -58,7 +65,8 @@ fun AsistenGajiScreen(
         title = stringResource(R.string.title_asisten_gaji),
         isAdmin = false,
         viewModel = viewModel,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onNavigateToGajiForm = {}
     )
 }
 
@@ -67,12 +75,14 @@ private fun RekapDashboardContent(
     title: String,
     isAdmin: Boolean,
     viewModel: RekapViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToGajiForm: (Int) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(if (isAdmin) 0 else 1) }
     var exportTarget by remember { mutableStateOf<ExportTarget?>(null) }
+    var deleteTarget by remember { mutableStateOf<RekapGajiDto?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.loadAll()
@@ -90,6 +100,13 @@ private fun RekapDashboardContent(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            if (isAdmin && selectedTab == 1) {
+                FloatingActionButton(onClick = { onNavigateToGajiForm(0) }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Tambah / Sinkron Slip Gaji")
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -99,7 +116,7 @@ private fun RekapDashboardContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TabRow(selectedTabIndex = selectedTab) {
+            PrimaryTabRow(selectedTabIndex = selectedTab) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -149,6 +166,8 @@ private fun RekapDashboardContent(
                 when (selectedTab) {
                     0 -> AttendanceRecapTab(
                         items = state.attendanceRecap,
+                        searchQuery = state.searchQuery,
+                        onSearchChange = { viewModel.loadAll(it) },
                         onExportClick = { exportTarget = ExportTarget.ATTENDANCE }
                     )
                     1 -> PayrollRecapTab(
@@ -158,6 +177,8 @@ private fun RekapDashboardContent(
                         formatIdr = viewModel::formatIdr,
                         onSearchChange = { viewModel.loadAll(it) },
                         onTogglePayment = viewModel::togglePaymentStatus,
+                        onEditPayroll = { onNavigateToGajiForm(it.id) },
+                        onDeletePayroll = { deleteTarget = it },
                         onExportClick = { exportTarget = ExportTarget.PAYROLL }
                     )
                     else -> SavedFilesTab(
@@ -191,6 +212,18 @@ private fun RekapDashboardContent(
         )
     }
 
+    deleteTarget?.let { target ->
+        ConfirmDeleteDialog(
+            title = "Hapus Slip Gaji",
+            message = "Hapus entri gaji ${target.namaAsisten} untuk ${target.matakuliah} (${target.kelas})?",
+            onConfirm = {
+                viewModel.deletePayroll(target.id)
+                deleteTarget = null
+            },
+            onDismiss = { deleteTarget = null }
+        )
+    }
+
     if (state.previewFileText != null) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissPreview() },
@@ -212,12 +245,201 @@ private fun RekapDashboardContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RekapGajiFormScreen(
+    gajiId: Int,
+    viewModel: RekapViewModel,
+    onNavigateBack: () -> Unit
+) {
+    val state by viewModel.uiState.collectAsState()
+    val isEdit = gajiId > 0
+
+    var selectedJadwalId by remember { mutableStateOf<Int?>(null) }
+    var jadwalMenuExpanded by remember { mutableStateOf(false) }
+    var periode by remember { mutableStateOf("Semester Ganjil 2026") }
+    var bonus by remember { mutableStateOf("0") }
+    var potongan by remember { mutableStateOf("0") }
+    var statusPembayaran by remember { mutableStateOf("BELUM_DIBAYAR") }
+    var catatan by remember { mutableStateOf("") }
+    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+
+    val statusOptions = listOf("BELUM_DIBAYAR", "SUDAH_DIBAYAR")
+
+    LaunchedEffect(gajiId) {
+        viewModel.clearMessages()
+        viewModel.loadPayrollForm(gajiId)
+    }
+
+    LaunchedEffect(state.selectedPayroll, state.schedules) {
+        val g = state.selectedPayroll
+        if (isEdit && g != null && g.id == gajiId) {
+            selectedJadwalId = g.idJadwal
+            periode = g.periode
+            bonus = g.bonus.toString()
+            potongan = g.potongan.toString()
+            statusPembayaran = g.statusPembayaran
+            catatan = g.catatan ?: ""
+            dynamicFields = g.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
+        } else if (!isEdit && selectedJadwalId == null && state.schedules.isNotEmpty()) {
+            selectedJadwalId = state.schedules.first().id
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            PresenTopAppBar(
+                title = stringResource(R.string.title_rekap_gaji_form),
+                canNavigateBack = true,
+                navigateUp = onNavigateBack
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ErrorBanner(state.errorMessage)
+
+            if (isEdit && state.selectedPayroll != null) {
+                val g = state.selectedPayroll!!
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${g.namaAsisten} (${g.nimAsisten})", fontWeight = FontWeight.Bold)
+                        Text("${g.matakuliah} (${g.kelas})", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Kehadiran Hadir dihitung otomatis: ${g.jumlahHadir}/8 x ${viewModel.formatIdr(g.tarifPerPertemuan)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            } else {
+                val chosenJadwal = state.schedules.find { it.id == selectedJadwalId }
+                ExposedDropdownMenuBox(
+                    expanded = jadwalMenuExpanded,
+                    onExpandedChange = { jadwalMenuExpanded = !jadwalMenuExpanded }
+                ) {
+                    OutlinedTextField(
+                        value = chosenJadwal?.let { "${it.matakuliah} (${it.kelas}) - ${it.namaAsisten ?: "-"}" }
+                            ?: "Pilih Jadwal & Asisten",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Jadwal & Asisten") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = jadwalMenuExpanded) },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = jadwalMenuExpanded,
+                        onDismissRequest = { jadwalMenuExpanded = false }
+                    ) {
+                        state.schedules.forEach { j ->
+                            DropdownMenuItem(
+                                text = { Text("${j.matakuliah} (${j.kelas}) • ${j.namaAsisten ?: "-"}") },
+                                onClick = {
+                                    selectedJadwalId = j.id
+                                    jadwalMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = periode,
+                onValueChange = { periode = it },
+                label = { Text("Periode Penggajian") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = bonus,
+                    onValueChange = { bonus = it },
+                    label = { Text("Bonus (IDR)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = potongan,
+                    onValueChange = { potongan = it },
+                    label = { Text("Potongan (IDR)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Text("Status Pembayaran:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                statusOptions.forEach { opt ->
+                    FilterChip(
+                        selected = statusPembayaran == opt,
+                        onClick = { statusPembayaran = opt },
+                        label = { Text(opt) }
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = catatan,
+                onValueChange = { catatan = it },
+                label = { Text("Catatan Slip Gaji (opsional)") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            DynamicFieldsEditor(fields = dynamicFields, onFieldsChange = { dynamicFields = it })
+
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    viewModel.savePayroll(
+                        gajiId = if (isEdit) gajiId else null,
+                        jadwalId = selectedJadwalId,
+                        periode = periode,
+                        bonusText = bonus,
+                        potonganText = potongan,
+                        statusPembayaran = statusPembayaran,
+                        catatan = catatan,
+                        dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                        onSaved = onNavigateBack
+                    )
+                },
+                enabled = !state.isLoading,
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text(if (isEdit) "Simpan & Hitung Ulang Gaji" else "Buat / Sinkron Slip Gaji")
+            }
+        }
+    }
+}
+
 @Composable
 private fun AttendanceRecapTab(
     items: List<RekapKehadiranDto>,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
     onExportClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SearchBarField(
+            query = searchQuery,
+            onQueryChange = onSearchChange,
+            placeholder = "Cari asisten, NIM, matakuliah, atau kelas..."
+        )
         Button(
             onClick = onExportClick,
             enabled = items.isNotEmpty(),
@@ -229,7 +451,7 @@ private fun AttendanceRecapTab(
         }
 
         if (items.isEmpty()) {
-            EmptyStateView("Belum ada data rekap kehadiran.")
+            EmptyStateView("Belum ada data rekap kehadiran asisten.")
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -251,48 +473,51 @@ private fun AttendanceRecapCard(jadwal: RekapKehadiranDto) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "${jadwal.matakuliah} (${jadwal.kelas})",
+                text = "${jadwal.namaAsisten} (${jadwal.nimAsisten})",
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall
             )
             Text(
-                text = "Asisten: ${jadwal.namaAsisten} • ${jadwal.hari}, ${jadwal.jamMulai.take(5)}-${jadwal.jamSelesai.take(5)} (${jadwal.ruangan})",
+                text = "${jadwal.matakuliah} (${jadwal.kelas}) • ${jadwal.hari}, ${jadwal.jamMulai.take(5)}-${jadwal.jamSelesai.take(5)} • ${jadwal.ruangan}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Pertemuan terlaksana: ${jadwal.totalPertemuanTerlaksana} / ${jadwal.targetPertemuan}",
+                text = "Hadir: ${jadwal.totalHadir} | Izin: ${jadwal.totalIzin} | Sakit: ${jadwal.totalSakit} • Dibayar: ${jadwal.pertemuanDibayar}/${jadwal.targetPertemuan}",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
             )
-            if (jadwal.siswaSummary.isEmpty()) {
+            if (jadwal.riwayatPresensi.isEmpty()) {
                 Text(
-                    text = "Belum ada mahasiswa terdaftar pada jadwal ini.",
+                    text = "Belum ada catatan kehadiran asisten pada jadwal ini.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                jadwal.siswaSummary.forEach { siswa ->
+                jadwal.riwayatPresensi.forEach { log ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            val jam = "${log.jamMasuk.take(5)} - ${log.jamKeluar?.take(5) ?: "..."} WIB"
                             Text(
-                                text = "${siswa.namaSiswa} (${siswa.nimSiswa})",
+                                text = "P${log.pertemuanKe} • ${log.tanggal.take(10)} ($jam)",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium
                             )
-                            Text(
-                                text = "H:${siswa.totalHadir}  I:${siswa.totalIzin}  S:${siswa.totalSakit}  A:${siswa.totalAlpa}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            if (log.materiTitles.isNotBlank()) {
+                                Text(
+                                    text = "Materi: ${log.materiTitles}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        StatusBadge(siswa.statusEnrollment)
+                        StatusBadge(log.statusKehadiran)
                     }
                 }
             }
@@ -308,13 +533,15 @@ private fun PayrollRecapTab(
     formatIdr: (Long) -> String,
     onSearchChange: (String) -> Unit,
     onTogglePayment: (RekapGajiDto) -> Unit,
+    onEditPayroll: (RekapGajiDto) -> Unit,
+    onDeletePayroll: (RekapGajiDto) -> Unit,
     onExportClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SearchBarField(
             query = searchQuery,
             onQueryChange = onSearchChange,
-            placeholder = "Cari nama asisten atau matakuliah..."
+            placeholder = "Cari asisten, matakuliah, periode, atau status..."
         )
 
         Button(
@@ -339,7 +566,9 @@ private fun PayrollRecapTab(
                         gaji = gaji,
                         isAdmin = isAdmin,
                         formatIdr = formatIdr,
-                        onTogglePayment = { onTogglePayment(gaji) }
+                        onTogglePayment = { onTogglePayment(gaji) },
+                        onEdit = { onEditPayroll(gaji) },
+                        onDelete = { onDeletePayroll(gaji) }
                     )
                 }
             }
@@ -352,7 +581,9 @@ private fun PayrollRecapCard(
     gaji: RekapGajiDto,
     isAdmin: Boolean,
     formatIdr: (Long) -> String,
-    onTogglePayment: () -> Unit
+    onTogglePayment: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -380,11 +611,11 @@ private fun PayrollRecapCard(
             }
 
             Text(
-                text = "Periode: ${gaji.periode} • Kehadiran dihitung: ${gaji.jumlahHadir}/${gaji.targetPertemuan} (Total sesi: ${gaji.rawSesiCount})",
+                text = "Periode: ${gaji.periode} • Hadir dihitung: ${gaji.jumlahHadir}/${gaji.targetPertemuan} (HADIR riil: ${gaji.rawHadirCount})",
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
-                text = "Tarif/Pertemuan: ${formatIdr(gaji.tarifPerPertemuan)}",
+                text = "Tarif: ${formatIdr(gaji.tarifPerPertemuan)} | Bonus: ${formatIdr(gaji.bonus)} | Potongan: ${formatIdr(gaji.potongan)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -394,21 +625,47 @@ private fun PayrollRecapCard(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
+            if (!gaji.catatan.isNullOrBlank()) {
+                Text(
+                    text = "Catatan: ${gaji.catatan}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (!gaji.dynamicFields.isNullOrEmpty()) {
+                Text(
+                    text = gaji.dynamicFields.entries.joinToString(" • ") { "${it.key}: ${it.value}" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
 
             if (isAdmin) {
-                OutlinedButton(
-                    onClick = onTogglePayment,
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.Payments, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (gaji.statusPembayaran == "SUDAH_DIBAYAR") {
-                            "Tandai Belum Dibayar"
-                        } else {
-                            "Tandai Sudah Dibayar"
-                        }
-                    )
+                    OutlinedButton(
+                        onClick = onTogglePayment,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Payments, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (gaji.statusPembayaran == "SUDAH_DIBAYAR") {
+                                "Set Belum Bayar"
+                            } else {
+                                "Set Sudah Bayar"
+                            }
+                        )
+                    }
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Edit Slip Gaji")
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Hapus Slip Gaji", tint = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
@@ -465,7 +722,7 @@ private fun SavedFilesTab(
                                 onClick = { onOpenExternal(file) },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Filled.OpenInNew, contentDescription = null)
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
                                 Text("Buka")
                             }
