@@ -65,6 +65,19 @@ interface ApiService {
     @DELETE("api/jadwal/{id}")
     suspend fun deleteJadwal(@Path("id") id: Int): ApiResponse<Any>
 
+    @GET("api/jadwal/{jadwalId}/pertemuan")
+    suspend fun listPertemuanJadwal(
+        @Path("jadwalId") jadwalId: Int,
+        @Query("q") q: String? = null
+    ): ApiResponse<List<JadwalPertemuanDto>>
+
+    @PUT("api/jadwal/{jadwalId}/pertemuan/{pertemuanId}")
+    suspend fun updatePertemuanJadwal(
+        @Path("jadwalId") jadwalId: Int,
+        @Path("pertemuanId") pertemuanId: Int,
+        @Body request: JadwalPertemuanUpdateRequest
+    ): ApiResponse<JadwalPertemuanDto>
+
     // === Materi 1..8 CRUDS ===
     @GET("api/materi")
     suspend fun listMateri(

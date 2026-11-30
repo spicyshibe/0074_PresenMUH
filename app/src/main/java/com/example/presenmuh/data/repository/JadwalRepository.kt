@@ -1,6 +1,8 @@
 package com.example.presenmuh.data.repository
 
 import com.example.presenmuh.data.model.JadwalDto
+import com.example.presenmuh.data.model.JadwalPertemuanDto
+import com.example.presenmuh.data.model.JadwalPertemuanUpdateRequest
 import com.example.presenmuh.data.model.JadwalRequest
 import com.example.presenmuh.data.network.ApiService
 
@@ -28,5 +30,22 @@ class JadwalRepository(private val apiService: ApiService) {
 
     suspend fun deleteJadwal(id: Int): ApiResult<Unit> = safeApiCall {
         apiService.deleteJadwal(id)
+    }
+
+    suspend fun listPertemuanJadwal(jadwalId: Int, query: String? = null): ApiResult<List<JadwalPertemuanDto>> =
+        safeApiCall {
+            apiService.listPertemuanJadwal(
+                jadwalId = jadwalId,
+                q = query?.takeIf { it.isNotBlank() }
+            ).data ?: emptyList()
+        }
+
+    suspend fun updatePertemuanJadwal(
+        jadwalId: Int,
+        pertemuanId: Int,
+        request: JadwalPertemuanUpdateRequest
+    ): ApiResult<JadwalPertemuanDto> = safeApiCall {
+        val resp = apiService.updatePertemuanJadwal(jadwalId, pertemuanId, request)
+        resp.data ?: throw IllegalStateException(resp.message ?: "Gagal memperbarui jadwal pertemuan.")
     }
 }
