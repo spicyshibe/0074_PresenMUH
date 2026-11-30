@@ -29,8 +29,8 @@ fun RegisterScreen(
     var nomorInduk by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var noHp by remember { mutableStateOf("") }
-    var selectedRole by remember { mutableStateOf("SISWA") }
-    val roles = listOf("SISWA", "ASISTEN", "ADMIN")
+    var selectedRole by remember { mutableStateOf("ASISTEN") }
+    val roles = listOf("ASISTEN", "ADMIN")
 
     LaunchedEffect(state.authenticatedRole) {
         val role = state.authenticatedRole

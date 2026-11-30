@@ -69,7 +69,7 @@ fun LoginScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Masuk menggunakan akun Admin, Asisten, atau Siswa",
+                text = "Masuk menggunakan akun Admin atau Asisten Dosen",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -158,14 +158,18 @@ fun LoginScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(
-                            onClick = { urlInput = "http://127.0.0.1:3000/" },
-                            label = { Text("HP USB (adb reverse)") }
+                            onClick = { urlInput = "https://0074-api-presen-muh-mu.vercel.app/" },
+                            label = { Text("Vercel Cloud") }
                         )
                         AssistChip(
-                            onClick = { urlInput = "http://10.0.2.2:3000/" },
-                            label = { Text("Emulator") }
+                            onClick = { urlInput = "http://127.0.0.1:3000/" },
+                            label = { Text("USB Lokal") }
                         )
                     }
+                    AssistChip(
+                        onClick = { urlInput = "http://10.0.2.2:3000/" },
+                        label = { Text("Emulator Lokal") }
+                    )
                 }
             },
             confirmButton = {
