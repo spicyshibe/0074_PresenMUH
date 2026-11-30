@@ -19,8 +19,6 @@ import com.example.presenmuh.ui.view.admin.AsistenListScreen
 import com.example.presenmuh.ui.view.asisten.AsistenDashboardScreen
 import com.example.presenmuh.ui.view.asisten.JadwalFormScreen
 import com.example.presenmuh.ui.view.asisten.JadwalListScreen
-import com.example.presenmuh.ui.view.asisten.MateriFormScreen
-import com.example.presenmuh.ui.view.asisten.MateriListScreen
 import com.example.presenmuh.ui.view.asisten.PertemuanFormScreen
 import com.example.presenmuh.ui.view.asisten.PertemuanListScreen
 import com.example.presenmuh.ui.view.asisten.PresensiFormScreen
@@ -33,7 +31,6 @@ import com.example.presenmuh.ui.view.rekap.RekapGajiFormScreen
 import com.example.presenmuh.ui.viewmodel.AsistenViewModel
 import com.example.presenmuh.ui.viewmodel.AuthViewModel
 import com.example.presenmuh.ui.viewmodel.JadwalViewModel
-import com.example.presenmuh.ui.viewmodel.MateriViewModel
 import com.example.presenmuh.ui.viewmodel.PenyediaViewModel
 import com.example.presenmuh.ui.viewmodel.PresensiViewModel
 import com.example.presenmuh.ui.viewmodel.RekapViewModel
@@ -212,9 +209,6 @@ fun HostNavigasi(
                 onNavigateToPertemuan = { jadwalId ->
                     navController.navigate("${DestinasiPertemuanList.route}/$jadwalId")
                 },
-                onNavigateToMateri = { jadwalId ->
-                    navController.navigate("${DestinasiMateriList.route}/$jadwalId")
-                },
                 onNavigateToPresensi = { jadwalId ->
                     navController.navigate("${DestinasiPresensiList.route}/$jadwalId")
                 }
@@ -245,7 +239,7 @@ fun HostNavigasi(
                 jadwalId = jadwalId,
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToEdit = { jId, pId ->
+                onNavigateToForm = { jId, pId ->
                     navController.navigate("${DestinasiPertemuanForm.route}/$jId/$pId")
                 }
             )
@@ -264,40 +258,6 @@ fun HostNavigasi(
             PertemuanFormScreen(
                 jadwalId = jadwalId,
                 pertemuanId = pertemuanId,
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = DestinasiMateriList.routeWithArgs,
-            arguments = listOf(navArgument(DestinasiMateriList.jadwalIdArg) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiMateriList.jadwalIdArg) ?: 0
-            val vm: MateriViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            MateriListScreen(
-                jadwalId = jadwalId,
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToForm = { jId, mId ->
-                    navController.navigate("${DestinasiMateriForm.route}/$jId/$mId")
-                }
-            )
-        }
-
-        composable(
-            route = DestinasiMateriForm.routeWithArgs,
-            arguments = listOf(
-                navArgument(DestinasiMateriForm.jadwalIdArg) { type = NavType.IntType },
-                navArgument(DestinasiMateriForm.materiIdArg) { type = NavType.IntType }
-            )
-        ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiMateriForm.jadwalIdArg) ?: 0
-            val materiId = backStackEntry.arguments?.getInt(DestinasiMateriForm.materiIdArg) ?: 0
-            val vm: MateriViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            MateriFormScreen(
-                jadwalId = jadwalId,
-                materiId = materiId,
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() }
             )
@@ -326,11 +286,9 @@ fun HostNavigasi(
                 navArgument(DestinasiPresensiForm.presensiIdArg) { type = NavType.IntType }
             )
         ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiPresensiForm.jadwalIdArg) ?: 0
             val presensiId = backStackEntry.arguments?.getInt(DestinasiPresensiForm.presensiIdArg) ?: 0
             val vm: PresensiViewModel = viewModel(factory = PenyediaViewModel.Factory)
             PresensiFormScreen(
-                jadwalId = jadwalId,
                 presensiId = presensiId,
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() }
