@@ -14,10 +14,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.presenmuh.ui.view.admin.AdminDashboardScreen
-import com.example.presenmuh.ui.view.admin.AsistenManageScreen
-import com.example.presenmuh.ui.view.admin.EnrollmentScreen
-import com.example.presenmuh.ui.view.admin.SiswaFormScreen
-import com.example.presenmuh.ui.view.admin.SiswaListScreen
+import com.example.presenmuh.ui.view.admin.AsistenFormScreen
+import com.example.presenmuh.ui.view.admin.AsistenListScreen
 import com.example.presenmuh.ui.view.asisten.AsistenDashboardScreen
 import com.example.presenmuh.ui.view.asisten.JadwalFormScreen
 import com.example.presenmuh.ui.view.asisten.JadwalListScreen
@@ -29,21 +27,18 @@ import com.example.presenmuh.ui.view.auth.LoginScreen
 import com.example.presenmuh.ui.view.auth.RegisterScreen
 import com.example.presenmuh.ui.view.rekap.AdminRekapScreen
 import com.example.presenmuh.ui.view.rekap.AsistenGajiScreen
-import com.example.presenmuh.ui.view.siswa.SiswaDashboardScreen
+import com.example.presenmuh.ui.view.rekap.RekapGajiFormScreen
+import com.example.presenmuh.ui.viewmodel.AsistenViewModel
 import com.example.presenmuh.ui.viewmodel.AuthViewModel
-import com.example.presenmuh.ui.viewmodel.EnrollmentViewModel
 import com.example.presenmuh.ui.viewmodel.JadwalViewModel
 import com.example.presenmuh.ui.viewmodel.MateriViewModel
 import com.example.presenmuh.ui.viewmodel.PenyediaViewModel
 import com.example.presenmuh.ui.viewmodel.PresensiViewModel
 import com.example.presenmuh.ui.viewmodel.RekapViewModel
-import com.example.presenmuh.ui.viewmodel.SiswaPortalViewModel
-import com.example.presenmuh.ui.viewmodel.SiswaViewModel
 
 private fun dashboardRouteForRole(role: String): String = when (role.uppercase()) {
     "ADMIN" -> DestinasiAdminDashboard.route
     "ASISTEN" -> DestinasiAsistenDashboard.route
-    "SISWA" -> DestinasiSiswaDashboard.route
     else -> DestinasiLogin.route
 }
 
@@ -134,50 +129,33 @@ fun HostNavigasi(
         composable(DestinasiAdminDashboard.route) {
             AdminDashboardScreen(
                 namaAdmin = authViewModel.currentNama().ifBlank { "Administrator" },
-                onNavigateSiswa = { navController.navigate(DestinasiSiswaList.route) },
-                onNavigateEnrollment = { navController.navigate(DestinasiEnrollment.route) },
-                onNavigateAsisten = { navController.navigate(DestinasiAsistenManage.route) },
+                onNavigateAsisten = { navController.navigate(DestinasiAsistenList.route) },
                 onNavigateJadwal = { navController.navigate(DestinasiJadwalList.route) },
+                onNavigatePresensi = { navController.navigate("${DestinasiPresensiList.route}/0") },
                 onNavigateRekap = { navController.navigate(DestinasiAdminRekap.route) },
                 onLogout = performLogout
             )
         }
 
-        composable(DestinasiSiswaList.route) {
-            val vm: SiswaViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            SiswaListScreen(
+        composable(DestinasiAsistenList.route) {
+            val vm: AsistenViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            AsistenListScreen(
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToForm = { userId ->
-                    navController.navigate("${DestinasiSiswaForm.route}/$userId")
+                    navController.navigate("${DestinasiAsistenForm.route}/$userId")
                 }
             )
         }
 
         composable(
-            route = DestinasiSiswaForm.routeWithArgs,
-            arguments = listOf(navArgument(DestinasiSiswaForm.userIdArg) { type = NavType.IntType })
+            route = DestinasiAsistenForm.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiAsistenForm.userIdArg) { type = NavType.IntType })
         ) { backStackEntry ->
-            val userId = backStackEntry.arguments?.getInt(DestinasiSiswaForm.userIdArg) ?: 0
-            val vm: SiswaViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            SiswaFormScreen(
+            val userId = backStackEntry.arguments?.getInt(DestinasiAsistenForm.userIdArg) ?: 0
+            val vm: AsistenViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            AsistenFormScreen(
                 userId = userId,
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(DestinasiEnrollment.route) {
-            val vm: EnrollmentViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            EnrollmentScreen(
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(DestinasiAsistenManage.route) {
-            val vm: SiswaViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            AsistenManageScreen(
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() }
             )
@@ -187,6 +165,22 @@ fun HostNavigasi(
             val vm: RekapViewModel = viewModel(factory = PenyediaViewModel.Factory)
             AdminRekapScreen(
                 viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToGajiForm = { gajiId ->
+                    navController.navigate("${DestinasiRekapGajiForm.route}/$gajiId")
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiRekapGajiForm.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiRekapGajiForm.gajiIdArg) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val gajiId = backStackEntry.arguments?.getInt(DestinasiRekapGajiForm.gajiIdArg) ?: 0
+            val vm: RekapViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            RekapGajiFormScreen(
+                gajiId = gajiId,
+                viewModel = vm,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -195,6 +189,7 @@ fun HostNavigasi(
         composable(DestinasiAsistenDashboard.route) {
             AsistenDashboardScreen(
                 namaAsisten = authViewModel.currentNama().ifBlank { "Asisten" },
+                onNavigatePresensi = { navController.navigate("${DestinasiPresensiList.route}/0") },
                 onNavigateJadwal = { navController.navigate(DestinasiJadwalList.route) },
                 onNavigateGaji = { navController.navigate(DestinasiAsistenGaji.route) },
                 onLogout = performLogout
@@ -305,17 +300,6 @@ fun HostNavigasi(
             AsistenGajiScreen(
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        // === Role SISWA ===
-        composable(DestinasiSiswaDashboard.route) {
-            val vm: SiswaPortalViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            SiswaDashboardScreen(
-                namaSiswa = authViewModel.currentNama().ifBlank { "Mahasiswa" },
-                nomorInduk = authViewModel.currentNomorInduk(),
-                viewModel = vm,
-                onLogout = performLogout
             )
         }
     }
