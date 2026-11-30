@@ -83,7 +83,7 @@ fun JadwalListScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text("${jadwal.matakuliah} (${jadwal.kelas})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                         Text("${jadwal.hari}, ${jadwal.jamMulai.take(5)} - ${jadwal.jamSelesai.take(5)} • ${jadwal.ruangan}", style = MaterialTheme.typography.bodySmall)
-                                        Text("Asisten: ${jadwal.namaAsisten ?: "-"} • Siswa Aktif: ${jadwal.siswaAktifCount} • Sesi: ${jadwal.sesiTerlaksanaCount}/${jadwal.targetPertemuan}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                        Text("Asisten: ${jadwal.namaAsisten ?: "-"} • Materi: ${jadwal.materiCount} • Hadir: ${jadwal.hadirCount}/${jadwal.targetPertemuan}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                     }
                                     Row {
                                         IconButton(onClick = { onNavigateToForm(jadwal.id) }) {
