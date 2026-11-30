@@ -16,7 +16,6 @@ interface ContainerApp {
     val authRepository: AuthRepository
     val userRepository: UserRepository
     val jadwalRepository: JadwalRepository
-    val materiRepository: MateriRepository
     val presensiRepository: PresensiRepository
     val rekapRepository: RekapRepository
 }
@@ -65,9 +64,6 @@ class ContainerDataApp(private val context: Context) : ContainerApp {
     }
     override val jadwalRepository: JadwalRepository by lazy {
         JadwalRepository(apiService)
-    }
-    override val materiRepository: MateriRepository by lazy {
-        MateriRepository(apiService)
     }
     override val presensiRepository: PresensiRepository by lazy {
         PresensiRepository(apiService)
