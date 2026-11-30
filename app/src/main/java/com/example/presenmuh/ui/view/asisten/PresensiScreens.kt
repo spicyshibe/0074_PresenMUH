@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
@@ -18,11 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.presenmuh.R
 import com.example.presenmuh.data.model.PresensiDto
 import com.example.presenmuh.ui.components.*
+import com.example.presenmuh.ui.theme.BadgeInfoBg
+import com.example.presenmuh.ui.theme.BadgeInfoText
 import com.example.presenmuh.ui.viewmodel.PresensiViewModel
 
 @Composable
@@ -33,8 +32,7 @@ fun PresensiListScreen(
     onNavigateToForm: (Int, Int) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    var deleteTarget by remember { mutableStateOf<PresensiDto?>(null) }
-    var showPickJadwalDialog by remember { mutableStateOf(false) }
+    var resetTarget by remember { mutableStateOf<PresensiDto?>(null) }
 
     LaunchedEffect(jadwalId) {
         viewModel.loadHistory(jadwalId)
@@ -47,19 +45,6 @@ fun PresensiListScreen(
                 canNavigateBack = true,
                 navigateUp = onNavigateBack
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    if (jadwalId > 0) {
-                        onNavigateToForm(jadwalId, 0)
-                    } else {
-                        showPickJadwalDialog = true
-                    }
-                }
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Catat Presensi")
-            }
         }
     ) { innerPadding ->
         Column(
@@ -69,17 +54,29 @@ fun PresensiListScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = BadgeInfoBg),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Presensi terbentuk otomatis dari daftar sesi di Atur Pertemuan. Ketuk pertemuan untuk mengisi atau memperbarui kehadiran.",
+                    color = BadgeInfoText,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+
             SearchBarField(
                 query = state.searchQuery,
                 onQueryChange = { viewModel.loadHistory(jadwalId, query = it) },
-                placeholder = "Cari matakuliah, materi, tanggal, atau status..."
+                placeholder = "Cari pertemuan, materi, tanggal, atau status..."
             )
             ErrorBanner(state.errorMessage)
 
             if (state.isLoading) {
                 LoadingBox()
             } else if (state.sessions.isEmpty()) {
-                EmptyStateView("Belum ada catatan presensi kehadiran asisten.")
+                EmptyStateView("Belum ada sesi presensi. Tambahkan sesi pada menu Atur Pertemuan.")
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.sessions, key = { it.id }) { s ->
@@ -98,56 +95,52 @@ fun PresensiListScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
+                                        val materiTitle = s.judulMateri.ifBlank { "Belum ada judul materi" }
                                         Text(
-                                            text = "${s.matakuliah ?: "Jadwal"} (${s.kelas ?: "-"}) • P${s.pertemuanKe}",
+                                            text = "Pertemuan ${s.pertemuanKe} • $materiTitle",
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.titleSmall
                                         )
-                                        if (!s.namaAsisten.isNullOrBlank()) {
-                                            Text(
-                                                text = "Asisten: ${s.namaAsisten}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        Text(
+                                            text = "${s.matakuliah ?: "Jadwal"} (${s.kelas ?: "-"})" +
+                                                (s.namaAsisten?.let { " • $it" } ?: ""),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
                                     }
                                     StatusBadge(s.statusKehadiran)
                                 }
 
-                                val keluarText = s.jamKeluar?.take(5)?.let { "$it WIB" } ?: "Belum Jam Keluar"
+                                val hariLabel = s.hariPertemuan?.let { "$it, " } ?: ""
+                                val masukText = s.jamMasuk?.take(5)?.let { "$it WIB" } ?: "-"
+                                val keluarText = s.jamKeluar?.take(5)?.let { "$it WIB" } ?: "-"
                                 Text(
-                                    text = "${s.tanggal.take(10)} • Masuk: ${s.jamMasuk.take(5)} WIB • Keluar: $keluarText",
-                                    style = MaterialTheme.typography.bodySmall
+                                    text = "Tanggal: $hariLabel${s.tanggal.take(10)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Masuk: $masukText • Keluar: $keluarText",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
-                                if (s.materiList.isNotEmpty()) {
-                                    Text(
-                                        text = "Materi: ${s.materiList.joinToString(", ") { "P${it.pertemuanKe}: ${it.judulMateri}" }}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
                                 if (!s.catatanKegiatan.isNullOrBlank()) {
                                     Text(
-                                        text = s.catatanKegiatan,
+                                        text = "Deskripsi: ${s.catatanKegiatan}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (!s.dynamicFields.isNullOrEmpty()) {
-                                    Text(
-                                        text = s.dynamicFields.entries.joinToString(" • ") { "${it.key}: ${it.value}" },
-                                        style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
 
                                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                                     IconButton(onClick = { onNavigateToForm(s.idJadwal, s.id) }) {
-                                        Icon(Icons.Filled.Edit, contentDescription = "Edit / Jam Keluar")
+                                        Icon(Icons.Filled.Edit, contentDescription = "Perbarui Presensi")
                                     }
-                                    IconButton(onClick = { deleteTarget = s }) {
-                                        Icon(Icons.Filled.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)
+                                    if (s.statusKehadiran != "BELUM_ABSEN") {
+                                        IconButton(onClick = { resetTarget = s }) {
+                                            Icon(Icons.Filled.Delete, contentDescription = "Reset Presensi", tint = MaterialTheme.colorScheme.error)
+                                        }
                                     }
                                 }
                             }
@@ -158,105 +151,53 @@ fun PresensiListScreen(
         }
     }
 
-    if (showPickJadwalDialog) {
-        AlertDialog(
-            onDismissRequest = { showPickJadwalDialog = false },
-            title = { Text("Pilih Jadwal untuk Presensi", fontWeight = FontWeight.Bold) },
-            text = {
-                if (state.schedules.isEmpty()) {
-                    Text("Belum ada jadwal perkuliahan. Tambahkan jadwal terlebih dahulu pada menu Jadwal.")
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        state.schedules.forEach { j ->
-                            ElevatedCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        showPickJadwalDialog = false
-                                        onNavigateToForm(j.id, 0)
-                                    }
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text("${j.matakuliah} (${j.kelas})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                    Text("${j.hari}, ${j.jamMulai.take(5)}-${j.jamSelesai.take(5)} • ${j.ruangan}", style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showPickJadwalDialog = false }) {
-                    Text("Tutup")
-                }
-            }
-        )
-    }
-
-    deleteTarget?.let { target ->
+    resetTarget?.let { target ->
         ConfirmDeleteDialog(
-            title = "Hapus Catatan Presensi",
-            message = "Hapus catatan Pertemuan ${target.pertemuanKe} (${target.tanggal.take(10)})? Perhitungan gaji asisten akan otomatis diperbarui.",
+            title = "Reset Presensi Pertemuan",
+            message = "Reset presensi Pertemuan ${target.pertemuanKe} (${target.tanggal.take(10)}) kembali ke BELUM_ABSEN? Perhitungan gaji asisten akan otomatis diperbarui.",
             onConfirm = {
-                viewModel.deleteSession(target.id, jadwalId)
-                deleteTarget = null
+                viewModel.resetSession(target.id, jadwalId)
+                resetTarget = null
             },
-            onDismiss = { deleteTarget = null }
+            onDismiss = { resetTarget = null }
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PresensiFormScreen(
-    jadwalId: Int,
     presensiId: Int,
     viewModel: PresensiViewModel,
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    val isEdit = presensiId > 0
 
-    var pertemuanKe by remember { mutableStateOf("1") }
-    var tanggal by remember { mutableStateOf("") }
+    var statusKehadiran by remember { mutableStateOf("HADIR") }
     var jamMasuk by remember { mutableStateOf("") }
     var jamKeluar by remember { mutableStateOf("") }
-    var statusKehadiran by remember { mutableStateOf("HADIR") }
-    var catatan by remember { mutableStateOf("") }
-    var selectedMateriIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
-    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var deskripsi by remember { mutableStateOf("") }
 
     val attendanceOptions = listOf("HADIR", "IZIN", "SAKIT")
 
-    LaunchedEffect(jadwalId, presensiId) {
+    LaunchedEffect(presensiId) {
         viewModel.clearError()
-        viewModel.loadForm(jadwalId, presensiId)
+        viewModel.loadDetail(presensiId)
     }
 
-    LaunchedEffect(
-        state.defaultTanggal,
-        state.defaultJamMasuk,
-        state.defaultJamKeluar,
-        state.defaultStatus,
-        state.defaultPertemuanKe
-    ) {
-        if (state.defaultTanggal.isNotEmpty()) {
-            pertemuanKe = state.defaultPertemuanKe.toString()
-            tanggal = state.defaultTanggal
-            jamMasuk = state.defaultJamMasuk
-            jamKeluar = state.defaultJamKeluar
-            statusKehadiran = state.defaultStatus
-            catatan = state.defaultCatatan
-            selectedMateriIds = state.defaultMateriIds
-            dynamicFields = state.defaultDynamicFields
+    LaunchedEffect(state.selectedSession) {
+        val s = state.selectedSession
+        if (s != null && s.id == presensiId) {
+            statusKehadiran = if (s.statusKehadiran in attendanceOptions) s.statusKehadiran else "HADIR"
+            jamMasuk = s.jamMasuk?.take(5) ?: ""
+            jamKeluar = s.jamKeluar?.take(5) ?: ""
+            deskripsi = s.catatanKegiatan ?: ""
         }
     }
 
     Scaffold(
         topBar = {
             PresenTopAppBar(
-                title = if (isEdit) "Perbarui Presensi Asisten" else "Catat Presensi Asisten",
+                title = stringResource(R.string.title_presensi_form),
                 canNavigateBack = true,
                 navigateUp = onNavigateBack
             )
@@ -272,22 +213,38 @@ fun PresensiFormScreen(
         ) {
             ErrorBanner(state.errorMessage)
 
-            state.selectedJadwal?.let { j ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text("${j.matakuliah} (${j.kelas})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        Text("${j.hari}, ${j.jamMulai.take(5)}-${j.jamSelesai.take(5)} • ${j.ruangan}", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-
-            if (state.isLoading && tanggal.isEmpty()) {
+            if (state.isLoading && state.selectedSession == null) {
                 LoadingBox()
             } else {
-                Text("Status Kehadiran Asisten:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                state.selectedSession?.let { s ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "${s.matakuliah ?: "Mata Kuliah"} (${s.kelas ?: "-"}) • Pertemuan ${s.pertemuanKe}",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = "Materi: ${s.judulMateri.ifBlank { "-" }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                            val jamJadwal = if (!s.jadwalJamMulai.isNullOrBlank() && !s.jadwalJamSelesai.isNullOrBlank()) {
+                                " • ${s.jadwalJamMulai.take(5)}-${s.jadwalJamSelesai.take(5)} WIB"
+                            } else ""
+                            val ruang = s.ruangan?.let { " ($it)" } ?: ""
+                            Text(
+                                text = "Tanggal: ${s.tanggal.take(10)} (otomatis mengikuti jadwal sesi/pertemuan)$jamJadwal$ruang",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+
+                Text("Status Kehadiran:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     attendanceOptions.forEach { opt ->
                         FilterChip(
@@ -303,97 +260,56 @@ fun PresensiFormScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = pertemuanKe,
-                        onValueChange = { pertemuanKe = it },
-                        label = { Text("Pertemuan Ke-") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = tanggal,
-                        onValueChange = { tanggal = it },
-                        label = { Text("Tanggal (YYYY-MM-DD)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1.4f)
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = jamMasuk,
-                        onValueChange = { jamMasuk = it },
-                        label = { Text("Jam Masuk WIB (HH:MM)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = jamKeluar,
-                        onValueChange = { jamKeluar = it },
-                        label = { Text("Jam Keluar WIB (opsional)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = { jamKeluar = viewModel.currentWibTimeHhMm() },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Filled.AccessTime, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Isi Jam Keluar Sekarang (WIB)")
-                }
-
-                if (state.availableMateri.isNotEmpty()) {
-                    Text("Materi yang Diajarkan (0..N):", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        state.availableMateri.forEach { m ->
-                            val isSelected = m.id in selectedMateriIds
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    selectedMateriIds = if (isSelected) selectedMateriIds - m.id else selectedMateriIds + m.id
-                                },
-                                label = { Text("P${m.pertemuanKe}: ${m.judulMateri}") }
-                            )
-                        }
-                    }
-                }
-
                 OutlinedTextField(
-                    value = catatan,
-                    onValueChange = { catatan = it },
-                    label = { Text("Berita Acara / Catatan Kegiatan Mengajar") },
-                    minLines = 2,
+                    value = jamMasuk,
+                    onValueChange = { jamMasuk = it },
+                    label = { Text("Jam Masuk (HH:MM WIB)") },
+                    trailingIcon = {
+                        IconButton(onClick = { jamMasuk = viewModel.currentWibTimeHhMm() }) {
+                            Icon(Icons.Filled.AccessTime, contentDescription = "Isi Jam Masuk Sekarang (WIB)")
+                        }
+                    },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                DynamicFieldsEditor(fields = dynamicFields, onFieldsChange = { dynamicFields = it })
+                OutlinedTextField(
+                    value = jamKeluar,
+                    onValueChange = { jamKeluar = it },
+                    label = { Text("Jam Keluar (HH:MM WIB)") },
+                    trailingIcon = {
+                        IconButton(onClick = { jamKeluar = viewModel.currentWibTimeHhMm() }) {
+                            Icon(Icons.Filled.AccessTime, contentDescription = "Isi Jam Keluar Sekarang (WIB)")
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = deskripsi,
+                    onValueChange = { deskripsi = it },
+                    label = { Text("Deskripsi") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
-                        viewModel.saveSession(
-                            presensiId = if (isEdit) presensiId else null,
-                            jadwalId = jadwalId,
-                            pertemuanKeText = pertemuanKe,
-                            tanggal = tanggal,
+                        viewModel.updateSession(
+                            presensiId = presensiId,
+                            statusKehadiran = statusKehadiran,
                             jamMasuk = jamMasuk,
                             jamKeluar = jamKeluar,
-                            statusKehadiran = statusKehadiran,
-                            catatan = catatan,
-                            selectedMateriIds = selectedMateriIds,
-                            dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                            deskripsi = deskripsi,
                             onSaved = onNavigateBack
                         )
                     },
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text(if (isEdit) "Simpan Perubahan Presensi" else "Simpan Presensi Asisten")
+                    Text("Simpan Presensi Asisten")
                 }
             }
         }
