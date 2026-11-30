@@ -1,6 +1,8 @@
 package com.example.presenmuh.ui.view.asisten
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +25,12 @@ import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.BadgeInfoBg
 import com.example.presenmuh.ui.theme.BadgeInfoText
 import com.example.presenmuh.ui.viewmodel.PresensiViewModel
+import java.util.Locale
+
+private enum class TimePickerTarget {
+    JAM_MASUK,
+    JAM_KELUAR
+}
 
 @Composable
 fun PresensiListScreen(
@@ -164,6 +172,7 @@ fun PresensiListScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PresensiFormScreen(
     presensiId: Int,
@@ -176,6 +185,7 @@ fun PresensiFormScreen(
     var jamMasuk by remember { mutableStateOf("") }
     var jamKeluar by remember { mutableStateOf("") }
     var deskripsi by remember { mutableStateOf("") }
+    var activeTimePicker by remember { mutableStateOf<TimePickerTarget?>(null) }
 
     val attendanceOptions = listOf("HADIR", "IZIN", "SAKIT")
 
@@ -260,30 +270,16 @@ fun PresensiFormScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                OutlinedTextField(
+                PresensiTimeField(
                     value = jamMasuk,
-                    onValueChange = { jamMasuk = it },
-                    label = { Text("Jam Masuk (HH:MM WIB)") },
-                    trailingIcon = {
-                        IconButton(onClick = { jamMasuk = viewModel.currentWibTimeHhMm() }) {
-                            Icon(Icons.Filled.AccessTime, contentDescription = "Isi Jam Masuk Sekarang (WIB)")
-                        }
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    label = "Jam Masuk (HH:MM WIB)",
+                    onOpenPicker = { activeTimePicker = TimePickerTarget.JAM_MASUK }
                 )
 
-                OutlinedTextField(
+                PresensiTimeField(
                     value = jamKeluar,
-                    onValueChange = { jamKeluar = it },
-                    label = { Text("Jam Keluar (HH:MM WIB)") },
-                    trailingIcon = {
-                        IconButton(onClick = { jamKeluar = viewModel.currentWibTimeHhMm() }) {
-                            Icon(Icons.Filled.AccessTime, contentDescription = "Isi Jam Keluar Sekarang (WIB)")
-                        }
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    label = "Jam Keluar (HH:MM WIB)",
+                    onOpenPicker = { activeTimePicker = TimePickerTarget.JAM_KELUAR }
                 )
 
                 OutlinedTextField(
@@ -314,4 +310,119 @@ fun PresensiFormScreen(
             }
         }
     }
+
+    activeTimePicker?.let { target ->
+        val isMasuk = target == TimePickerTarget.JAM_MASUK
+        PresensiTimePickerDialog(
+            title = if (isMasuk) "Pilih Jam Masuk (WIB)" else "Pilih Jam Keluar (WIB)",
+            initialTime = if (isMasuk) jamMasuk else jamKeluar,
+            fallbackWibTime = viewModel.currentWibTimeHhMm(),
+            onConfirm = { picked ->
+                if (isMasuk) jamMasuk = picked else jamKeluar = picked
+                activeTimePicker = null
+            },
+            onUseNow = {
+                val now = viewModel.currentWibTimeHhMm()
+                if (isMasuk) jamMasuk = now else jamKeluar = now
+                activeTimePicker = null
+            },
+            onDismiss = { activeTimePicker = null }
+        )
+    }
+}
+
+@Composable
+private fun PresensiTimeField(
+    value: String,
+    label: String,
+    onOpenPicker: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Release) {
+                onOpenPicker()
+            }
+        }
+    }
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = {},
+        readOnly = true,
+        interactionSource = interactionSource,
+        label = { Text(label) },
+        placeholder = { Text("Ketuk untuk memilih jam") },
+        trailingIcon = {
+            IconButton(onClick = onOpenPicker) {
+                Icon(Icons.Filled.AccessTime, contentDescription = label)
+            }
+        },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PresensiTimePickerDialog(
+    title: String,
+    initialTime: String,
+    fallbackWibTime: String,
+    onConfirm: (String) -> Unit,
+    onUseNow: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val (initHour, initMinute) = remember(initialTime, fallbackWibTime) {
+        parseHourMinute(initialTime, fallbackWibTime)
+    }
+    val timePickerState = rememberTimePickerState(
+        initialHour = initHour,
+        initialMinute = initMinute,
+        is24Hour = true
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TimePicker(state = timePickerState)
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onUseNow) {
+                    Text("Sekarang")
+                }
+                Button(
+                    onClick = {
+                        val formatted = String.format(Locale.US, "%02d:%02d", timePickerState.hour, timePickerState.minute)
+                        onConfirm(formatted)
+                    }
+                ) {
+                    Text("Pilih")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
+}
+
+private fun parseHourMinute(raw: String, fallback: String): Pair<Int, Int> {
+    fun tryParse(text: String): Pair<Int, Int>? {
+        val parts = text.trim().split(":")
+        if (parts.size < 2) return null
+        val h = parts[0].toIntOrNull() ?: return null
+        val m = parts[1].toIntOrNull() ?: return null
+        return if (h in 0..23 && m in 0..59) h to m else null
+    }
+    return tryParse(raw) ?: tryParse(fallback) ?: (8 to 0)
 }
