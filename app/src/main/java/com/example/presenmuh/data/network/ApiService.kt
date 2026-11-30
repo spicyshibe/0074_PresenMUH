@@ -21,7 +21,7 @@ interface ApiService {
     @GET("api/auth/me")
     suspend fun getMe(): ApiResponse<UserDto>
 
-    // === Users CRUDS (Admin) ===
+    // === Users / Asisten CRUDS (Admin) ===
     @GET("api/users")
     suspend fun listUsers(
         @Query("role") role: String? = null,
@@ -87,27 +87,7 @@ interface ApiService {
     @DELETE("api/materi/{id}")
     suspend fun deleteMateri(@Path("id") id: Int): ApiResponse<Any>
 
-    // === Enrollments CRUDS (Default NONAKTIF) ===
-    @GET("api/enrollments")
-    suspend fun listEnrollments(
-        @Query("jadwalId") jadwalId: Int? = null,
-        @Query("status") status: String? = null,
-        @Query("q") q: String? = null
-    ): ApiResponse<List<EnrollmentDto>>
-
-    @POST("api/enrollments")
-    suspend fun createEnrollment(@Body request: EnrollmentCreateRequest): ApiResponse<EnrollmentDto>
-
-    @PUT("api/enrollments/{id}")
-    suspend fun updateEnrollment(
-        @Path("id") id: Int,
-        @Body request: EnrollmentUpdateRequest
-    ): ApiResponse<EnrollmentDto>
-
-    @DELETE("api/enrollments/{id}")
-    suspend fun deleteEnrollment(@Path("id") id: Int): ApiResponse<Any>
-
-    // === Presensi & Checklist CRUDS ===
+    // === Presensi Kehadiran Asisten CRUDS ===
     @GET("api/presensi/prepare/{jadwalId}")
     suspend fun preparePresensi(@Path("jadwalId") jadwalId: Int): ApiResponse<PresensiPrepareDto>
 
@@ -132,18 +112,32 @@ interface ApiService {
     @DELETE("api/presensi/{id}")
     suspend fun deletePresensi(@Path("id") id: Int): ApiResponse<Any>
 
-    // === Rekap & Gaji 8 Pertemuan ===
+    // === Rekap Kehadiran & CRUDS Gaji 8 Pertemuan ===
     @GET("api/rekap/kehadiran")
     suspend fun getRekapKehadiran(
         @Query("jadwalId") jadwalId: Int? = null,
-        @Query("asistenId") asistenId: Int? = null
+        @Query("asistenId") asistenId: Int? = null,
+        @Query("q") q: String? = null
     ): ApiResponse<List<RekapKehadiranDto>>
 
     @GET("api/rekap/gaji")
     suspend fun getRekapGaji(
         @Query("asistenId") asistenId: Int? = null,
-        @Query("q") q: String? = null
+        @Query("q") q: String? = null,
+        @Query("status") status: String? = null
     ): ApiResponse<List<RekapGajiDto>>
+
+    @GET("api/rekap/gaji/{id}")
+    suspend fun getRekapGajiById(@Path("id") id: Int): ApiResponse<RekapGajiDto>
+
+    @POST("api/rekap/gaji")
+    suspend fun createRekapGaji(@Body request: RekapGajiMutationRequest): ApiResponse<RekapGajiDto>
+
+    @PUT("api/rekap/gaji/{id}")
+    suspend fun updateRekapGaji(
+        @Path("id") id: Int,
+        @Body request: RekapGajiMutationRequest
+    ): ApiResponse<RekapGajiDto>
 
     @PUT("api/rekap/gaji/{id}/status")
     suspend fun updateStatusPembayaran(
@@ -151,12 +145,6 @@ interface ApiService {
         @Body request: UpdatePaymentStatusRequest
     ): ApiResponse<RekapGajiDto>
 
-    // === Portal Siswa (Read-Only) ===
-    @GET("api/siswa/jadwal")
-    suspend fun getSiswaClasses(): ApiResponse<List<SiswaClassDto>>
-
-    @GET("api/siswa/presensi")
-    suspend fun getSiswaAttendance(
-        @Query("jadwalId") jadwalId: Int? = null
-    ): ApiResponse<List<SiswaAttendanceHistoryDto>>
+    @DELETE("api/rekap/gaji/{id}")
+    suspend fun deleteRekapGaji(@Path("id") id: Int): ApiResponse<Any>
 }
