@@ -2,12 +2,9 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.presenmuh.data.model.JadwalDto
-import com.example.presenmuh.data.model.MateriOptionDto
 import com.example.presenmuh.data.model.PresensiDto
 import com.example.presenmuh.data.model.PresensiRequest
 import com.example.presenmuh.data.repository.ApiResult
-import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.PresensiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,25 +18,14 @@ import java.util.TimeZone
 
 data class PresensiUiState(
     val sessions: List<PresensiDto> = emptyList(),
-    val schedules: List<JadwalDto> = emptyList(),
-    val selectedJadwal: JadwalDto? = null,
+    val selectedSession: PresensiDto? = null,
     val searchQuery: String = "",
-    val availableMateri: List<MateriOptionDto> = emptyList(),
-    val defaultPertemuanKe: Int = 1,
-    val defaultTanggal: String = "",
-    val defaultJamMasuk: String = "",
-    val defaultJamKeluar: String = "",
-    val defaultStatus: String = "HADIR",
-    val defaultCatatan: String = "",
-    val defaultMateriIds: Set<Int> = emptySet(),
-    val defaultDynamicFields: List<Pair<String, String>> = emptyList(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
 
 class PresensiViewModel(
-    private val presensiRepository: PresensiRepository,
-    private val jadwalRepository: JadwalRepository
+    private val presensiRepository: PresensiRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PresensiUiState())
@@ -56,104 +42,47 @@ class PresensiViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, searchQuery = query) }
             val jadwalFilter = jadwalId.takeIf { it > 0 }
-            val res = presensiRepository.listPresensi(jadwalId = jadwalFilter, query = query)
-            val schedulesList = if (jadwalFilter == null) {
-                when (val sRes = jadwalRepository.listJadwal()) {
-                    is ApiResult.Success -> sRes.data
-                    is ApiResult.Error -> emptyList()
-                }
-            } else {
-                emptyList()
-            }
-
-            when (res) {
+            when (val res = presensiRepository.listPresensi(jadwalId = jadwalFilter, query = query)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(isLoading = false, sessions = res.data, schedules = schedulesList)
+                    it.copy(isLoading = false, sessions = res.data)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = res.message, schedules = schedulesList)
+                    it.copy(isLoading = false, errorMessage = res.message)
                 }
             }
         }
     }
 
-    fun loadForm(jadwalId: Int, presensiId: Int) {
+    fun loadDetail(presensiId: Int) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val prepRes = presensiRepository.preparePresensi(jadwalId)
-            val prepData = (prepRes as? ApiResult.Success)?.data
-            val availableTopics = prepData?.availableMateri ?: emptyList()
-
-            if (presensiId <= 0) {
-                when (prepRes) {
-                    is ApiResult.Success -> {
-                        val prep = prepRes.data
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                selectedJadwal = prep.jadwal,
-                                availableMateri = availableTopics,
-                                defaultPertemuanKe = prep.nextPertemuanKe,
-                                defaultTanggal = prep.serverTanggal,
-                                defaultJamMasuk = prep.serverJamMasuk.take(5),
-                                defaultJamKeluar = "",
-                                defaultStatus = "HADIR",
-                                defaultCatatan = "",
-                                defaultMateriIds = emptySet(),
-                                defaultDynamicFields = emptyList()
-                            )
-                        }
-                    }
-                    is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = prepRes.message) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedSession = null) }
+            when (val res = presensiRepository.getPresensiDetail(presensiId)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isLoading = false, selectedSession = res.data)
                 }
-            } else {
-                when (val detRes = presensiRepository.getPresensiDetail(presensiId)) {
-                    is ApiResult.Success -> {
-                        val s = detRes.data
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                selectedJadwal = prepData?.jadwal,
-                                availableMateri = availableTopics,
-                                defaultPertemuanKe = s.pertemuanKe,
-                                defaultTanggal = s.tanggal.take(10),
-                                defaultJamMasuk = s.jamMasuk.take(5),
-                                defaultJamKeluar = s.jamKeluar?.take(5) ?: "",
-                                defaultStatus = s.statusKehadiran,
-                                defaultCatatan = s.catatanKegiatan ?: "",
-                                defaultMateriIds = s.materiList.map { m -> m.id }.toSet(),
-                                defaultDynamicFields = s.dynamicFields?.entries?.map { e -> e.key to e.value } ?: emptyList()
-                            )
-                        }
-                    }
-                    is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = detRes.message) }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, errorMessage = res.message)
                 }
             }
         }
     }
 
-    fun saveSession(
-        presensiId: Int?,
-        jadwalId: Int,
-        pertemuanKeText: String,
-        tanggal: String,
+    fun updateSession(
+        presensiId: Int,
+        statusKehadiran: String,
         jamMasuk: String,
         jamKeluar: String,
-        statusKehadiran: String,
-        catatan: String,
-        selectedMateriIds: Set<Int>,
-        dynamicFields: Map<String, String>?,
+        deskripsi: String,
         onSaved: () -> Unit
     ) {
-        val pertemuan = pertemuanKeText.toIntOrNull()
         val cleanMasuk = jamMasuk.trim()
-        val cleanKeluar = jamKeluar.trim().takeIf { it.isNotEmpty() }
+        val cleanKeluar = jamKeluar.trim()
 
-        if (pertemuan == null || pertemuan <= 0 || tanggal.isBlank() || cleanMasuk.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Pertemuan ke-, tanggal, dan jam masuk wajib diisi.") }
+        if (statusKehadiran == "HADIR" && cleanMasuk.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Jam masuk wajib diisi untuk status HADIR.") }
             return
         }
-        if (cleanKeluar != null && cleanKeluar <= cleanMasuk) {
+        if (cleanMasuk.isNotBlank() && cleanKeluar.isNotBlank() && cleanKeluar <= cleanMasuk) {
             _uiState.update { it.copy(errorMessage = "Jam keluar harus lebih besar dari jam masuk.") }
             return
         }
@@ -161,22 +90,12 @@ class PresensiViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val req = PresensiRequest(
-                idJadwal = if (presensiId == null) jadwalId else null,
-                pertemuanKe = pertemuan,
-                tanggal = tanggal.trim(),
-                jamMasuk = cleanMasuk,
-                jamKeluar = cleanKeluar ?: "",
                 statusKehadiran = statusKehadiran,
-                catatanKegiatan = catatan.trim().takeIf { it.isNotEmpty() },
-                dynamicFields = dynamicFields,
-                materiIds = selectedMateriIds.toList()
+                jamMasuk = cleanMasuk.takeIf { it.isNotEmpty() },
+                jamKeluar = cleanKeluar.takeIf { it.isNotEmpty() },
+                catatanKegiatan = deskripsi.trim().takeIf { it.isNotEmpty() }
             )
-            val res = if (presensiId == null || presensiId <= 0) {
-                presensiRepository.createPresensi(req)
-            } else {
-                presensiRepository.updatePresensi(presensiId, req)
-            }
-            when (res) {
+            when (val res = presensiRepository.updatePresensi(presensiId, req)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
                     onSaved()
@@ -186,10 +105,10 @@ class PresensiViewModel(
         }
     }
 
-    fun deleteSession(presensiId: Int, jadwalId: Int) {
+    fun resetSession(presensiId: Int, jadwalId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val res = presensiRepository.deletePresensi(presensiId)) {
+            when (val res = presensiRepository.resetPresensi(presensiId)) {
                 is ApiResult.Success -> loadHistory(jadwalId)
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
