@@ -16,7 +16,8 @@ data class JadwalDto(
     @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null,
     @SerializedName("nama_asisten") val namaAsisten: String? = null,
     @SerializedName("nim_asisten") val nimAsisten: String? = null,
-    @SerializedName("siswa_aktif_count") val siswaAktifCount: Int = 0,
+    @SerializedName("materi_count") val materiCount: Int = 0,
+    @SerializedName("hadir_count") val hadirCount: Int = 0,
     @SerializedName("sesi_terlaksana_count") val sesiTerlaksanaCount: Int = 0
 )
 
@@ -50,29 +51,4 @@ data class MateriRequest(
     @SerializedName("judul_materi") val judulMateri: String,
     val deskripsi: String? = null,
     @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null
-)
-
-data class EnrollmentDto(
-    val id: Int = 0,
-    @SerializedName("id_siswa") val idSiswa: Int = 0,
-    @SerializedName("id_jadwal") val idJadwal: Int = 0,
-    @SerializedName("tanggal_enroll") val tanggalEnroll: String = "",
-    val status: String = "NONAKTIF",
-    @SerializedName("catatan_enroll") val catatanEnroll: String? = null,
-    @SerializedName("nama_siswa") val namaSiswa: String? = null,
-    @SerializedName("nim_siswa") val nimSiswa: String? = null,
-    @SerializedName("email_siswa") val emailSiswa: String? = null,
-    val matakuliah: String? = null,
-    val kelas: String? = null
-)
-
-data class EnrollmentCreateRequest(
-    @SerializedName("id_siswa") val idSiswa: Int,
-    @SerializedName("id_jadwal") val idJadwal: Int,
-    @SerializedName("catatan_enroll") val catatanEnroll: String? = null
-)
-
-data class EnrollmentUpdateRequest(
-    val status: String,
-    @SerializedName("catatan_enroll") val catatanEnroll: String? = null
 )
