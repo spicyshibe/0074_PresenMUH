@@ -23,6 +23,7 @@ import com.example.presenmuh.ui.components.PresenTopAppBar
 @Composable
 fun AsistenDashboardScreen(
     namaAsisten: String,
+    onNavigatePresensi: () -> Unit,
     onNavigateJadwal: () -> Unit,
     onNavigateGaji: () -> Unit,
     onLogout: () -> Unit
@@ -59,27 +60,27 @@ fun AsistenDashboardScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Peran: ASISTEN • Asisten Praktikum",
+                        text = "Peran: ASISTEN DOSEN • Presensi & Jadwal Mengajar",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
 
             AsistenMenuCard(
-                title = "Jadwal Perkuliahan (CRUDS)",
-                subtitle = "Kelola jadwal praktikum, jam mengajar, dan daftar kelas Anda",
+                title = "Presensi Kehadiran Saya (CRUDS)",
+                subtitle = "Catat jam masuk/keluar, pilih status Hadir/Izin/Sakit, dan materi yang diajarkan",
+                icon = Icons.Filled.Checklist,
+                onClick = onNavigatePresensi
+            )
+            AsistenMenuCard(
+                title = "Jadwal & Materi Perkuliahan (CRUDS)",
+                subtitle = "Tambah, ubah, atau hapus jadwal praktikum serta judul materi pertemuan 1-8",
                 icon = Icons.Filled.CalendarMonth,
                 onClick = onNavigateJadwal
             )
             AsistenMenuCard(
-                title = "Materi 1-8 & Presensi Checklist",
-                subtitle = "Pilih jadwal kelas untuk mengatur materi pertemuan serta absensi mahasiswa aktif",
-                icon = Icons.Filled.Checklist,
-                onClick = onNavigateJadwal
-            )
-            AsistenMenuCard(
-                title = "Rekap Kehadiran & Honor Asisten",
-                subtitle = "Pantau akumulasi honor 8 pertemuan, status pembayaran, dan ekspor PDF / CSV",
+                title = "Rekap Kehadiran & Honor 8 Pertemuan",
+                subtitle = "Pantau total hadir, akumulasi honor 8 pertemuan, dan ekspor laporan PDF / CSV",
                 icon = Icons.Filled.Assessment,
                 onClick = onNavigateGaji
             )
