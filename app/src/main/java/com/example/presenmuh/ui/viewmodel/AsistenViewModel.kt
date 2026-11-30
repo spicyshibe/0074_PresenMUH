@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class UserManageUiState(
+data class AsistenManageUiState(
     val users: List<UserDto> = emptyList(),
     val selectedUser: UserDto? = null,
     val searchQuery: String = "",
@@ -22,23 +22,19 @@ data class UserManageUiState(
 )
 
 /**
- * ViewModel for Admin CRUDS on SISWA accounts (CRUDS 1) and ASISTEN account creation.
+ * ViewModel for Admin full CRUDS management on ASISTEN accounts.
  */
-class SiswaViewModel(private val userRepository: UserRepository) : ViewModel() {
+class AsistenViewModel(private val userRepository: UserRepository) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(UserManageUiState())
-    val uiState: StateFlow<UserManageUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(AsistenManageUiState())
+    val uiState: StateFlow<AsistenManageUiState> = _uiState.asStateFlow()
 
-    fun loadUsers(role: String = "SISWA", query: String = _uiState.value.searchQuery) {
+    fun loadAsisten(query: String = _uiState.value.searchQuery) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, searchQuery = query) }
-            when (val res = userRepository.listUsers(role = role, query = query)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isLoading = false, users = res.data)
-                }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = res.message)
-                }
+            when (val res = userRepository.listUsers(role = "ASISTEN", query = query)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, users = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
@@ -51,19 +47,14 @@ class SiswaViewModel(private val userRepository: UserRepository) : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = userRepository.getUser(userId)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isLoading = false, selectedUser = res.data)
-                }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = res.message)
-                }
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, selectedUser = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
-    fun saveUser(
+    fun saveAsisten(
         userId: Int?,
-        role: String,
         username: String,
         password: String,
         nama: String,
@@ -87,7 +78,7 @@ class SiswaViewModel(private val userRepository: UserRepository) : ViewModel() {
                 username = if (userId == null) username.trim() else null,
                 password = password.takeIf { it.isNotBlank() },
                 nama = nama.trim(),
-                role = role,
+                role = "ASISTEN",
                 nomorInduk = nomorInduk.trim(),
                 email = email.trim(),
                 noHp = noHp.trim(),
@@ -100,27 +91,23 @@ class SiswaViewModel(private val userRepository: UserRepository) : ViewModel() {
             }
             when (res) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Data $role tersimpan.") }
+                    _uiState.update { it.copy(isLoading = false, successMessage = "Data asisten tersimpan.") }
                     onSaved()
                 }
-                is ApiResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
-                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
-    fun deleteUser(userId: Int, roleToReload: String = "SISWA") {
+    fun deleteAsisten(userId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = userRepository.deleteUser(userId)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(successMessage = "Akun berhasil dihapus.") }
-                    loadUsers(role = roleToReload)
+                    _uiState.update { it.copy(successMessage = "Akun asisten berhasil dihapus.") }
+                    loadAsisten()
                 }
-                is ApiResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
-                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
