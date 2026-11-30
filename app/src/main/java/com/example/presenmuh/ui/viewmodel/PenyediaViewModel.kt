@@ -17,15 +17,7 @@ object PenyediaViewModel {
         }
         initializer {
             val container = presenMuhApp().container
-            SiswaViewModel(userRepository = container.userRepository)
-        }
-        initializer {
-            val container = presenMuhApp().container
-            EnrollmentViewModel(
-                enrollmentRepository = container.enrollmentRepository,
-                jadwalRepository = container.jadwalRepository,
-                userRepository = container.userRepository
-            )
+            AsistenViewModel(userRepository = container.userRepository)
         }
         initializer {
             val container = presenMuhApp().container
@@ -40,18 +32,18 @@ object PenyediaViewModel {
         }
         initializer {
             val container = presenMuhApp().container
-            PresensiViewModel(presensiRepository = container.presensiRepository)
+            PresensiViewModel(
+                presensiRepository = container.presensiRepository,
+                jadwalRepository = container.jadwalRepository
+            )
         }
         initializer {
             val container = presenMuhApp().container
             RekapViewModel(
                 rekapRepository = container.rekapRepository,
+                jadwalRepository = container.jadwalRepository,
                 fileExportManager = container.fileExportManager
             )
-        }
-        initializer {
-            val container = presenMuhApp().container
-            SiswaPortalViewModel(siswaRepository = container.siswaRepository)
         }
     }
 }
