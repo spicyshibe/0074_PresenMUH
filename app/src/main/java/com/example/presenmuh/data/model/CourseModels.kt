@@ -34,6 +34,31 @@ data class JadwalRequest(
     @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null
 )
 
+data class JadwalPertemuanDto(
+    val id: Int = 0,
+    @SerializedName("id_jadwal") val idJadwal: Int = 0,
+    @SerializedName("pertemuan_ke") val pertemuanKe: Int = 1,
+    val hari: String = "",
+    @SerializedName("tanggal_pertemuan") val tanggalPertemuan: String? = null,
+    @SerializedName("jam_mulai") val jamMulai: String = "",
+    @SerializedName("jam_selesai") val jamSelesai: String = "",
+    val ruangan: String = "",
+    @SerializedName("catatan_perubahan") val catatanPerubahan: String? = null,
+    @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null,
+    val matakuliah: String? = null,
+    val kelas: String? = null
+)
+
+data class JadwalPertemuanUpdateRequest(
+    val hari: String,
+    @SerializedName("tanggal_pertemuan") val tanggalPertemuan: String? = null,
+    @SerializedName("jam_mulai") val jamMulai: String,
+    @SerializedName("jam_selesai") val jamSelesai: String,
+    val ruangan: String,
+    @SerializedName("catatan_perubahan") val catatanPerubahan: String? = null,
+    @SerializedName("dynamic_fields") val dynamicFields: Map<String, String>? = null
+)
+
 data class MateriDto(
     val id: Int = 0,
     @SerializedName("id_jadwal") val idJadwal: Int = 0,
