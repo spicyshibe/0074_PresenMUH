@@ -270,9 +270,19 @@ fun PresensiFormScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                val minJamMulai = state.selectedSession?.jadwalJamMulai?.take(5)
+                val isJamMasukInvalid =
+                    jamMasuk.isNotBlank() && !minJamMulai.isNullOrBlank() && jamMasuk < minJamMulai
+
                 PresensiTimeField(
                     value = jamMasuk,
                     label = "Jam Masuk (HH:MM WIB)",
+                    supportingText = if (isJamMasukInvalid) {
+                        "Jam masuk tidak boleh kurang dari $minJamMulai WIB"
+                    } else {
+                        minJamMulai?.let { "Minimal $it WIB sesuai jadwal sesi" }
+                    },
+                    isError = isJamMasukInvalid,
                     onOpenPicker = { activeTimePicker = TimePickerTarget.JAM_MASUK }
                 )
 
@@ -313,17 +323,21 @@ fun PresensiFormScreen(
 
     activeTimePicker?.let { target ->
         val isMasuk = target == TimePickerTarget.JAM_MASUK
+        val minJamMulai = state.selectedSession?.jadwalJamMulai?.take(5)
         PresensiTimePickerDialog(
             title = if (isMasuk) "Pilih Jam Masuk (WIB)" else "Pilih Jam Keluar (WIB)",
             initialTime = if (isMasuk) jamMasuk else jamKeluar,
             fallbackWibTime = viewModel.currentWibTimeHhMm(),
+            infoText = if (isMasuk) minJamMulai?.let { "Minimal jam masuk: $it WIB" } else null,
             onConfirm = { picked ->
                 if (isMasuk) jamMasuk = picked else jamKeluar = picked
+                viewModel.clearError()
                 activeTimePicker = null
             },
             onUseNow = {
                 val now = viewModel.currentWibTimeHhMm()
                 if (isMasuk) jamMasuk = now else jamKeluar = now
+                viewModel.clearError()
                 activeTimePicker = null
             },
             onDismiss = { activeTimePicker = null }
@@ -335,6 +349,8 @@ fun PresensiFormScreen(
 private fun PresensiTimeField(
     value: String,
     label: String,
+    supportingText: String? = null,
+    isError: Boolean = false,
     onOpenPicker: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -353,6 +369,8 @@ private fun PresensiTimeField(
         interactionSource = interactionSource,
         label = { Text(label) },
         placeholder = { Text("Ketuk untuk memilih jam") },
+        supportingText = supportingText?.let { msg -> { Text(msg) } },
+        isError = isError,
         trailingIcon = {
             IconButton(onClick = onOpenPicker) {
                 Icon(Icons.Filled.AccessTime, contentDescription = label)
@@ -369,6 +387,7 @@ private fun PresensiTimePickerDialog(
     title: String,
     initialTime: String,
     fallbackWibTime: String,
+    infoText: String? = null,
     onConfirm: (String) -> Unit,
     onUseNow: () -> Unit,
     onDismiss: () -> Unit
@@ -388,8 +407,16 @@ private fun PresensiTimePickerDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                infoText?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 TimePicker(state = timePickerState)
             }
         },
