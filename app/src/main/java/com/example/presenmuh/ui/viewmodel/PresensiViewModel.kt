@@ -77,9 +77,16 @@ class PresensiViewModel(
     ) {
         val cleanMasuk = jamMasuk.trim()
         val cleanKeluar = jamKeluar.trim()
+        val minJamMulai = _uiState.value.selectedSession?.jadwalJamMulai?.take(5)
 
         if (statusKehadiran == "HADIR" && cleanMasuk.isBlank()) {
             _uiState.update { it.copy(errorMessage = "Jam masuk wajib diisi untuk status HADIR.") }
+            return
+        }
+        if (cleanMasuk.isNotBlank() && !minJamMulai.isNullOrBlank() && cleanMasuk < minJamMulai) {
+            _uiState.update {
+                it.copy(errorMessage = "Jam masuk tidak boleh kurang dari jam mulai sesi ($minJamMulai WIB).")
+            }
             return
         }
         if (cleanMasuk.isNotBlank() && cleanKeluar.isNotBlank() && cleanKeluar <= cleanMasuk) {
