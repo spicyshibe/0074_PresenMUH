@@ -3,6 +3,8 @@ package com.example.presenmuh.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.data.model.JadwalDto
+import com.example.presenmuh.data.model.JadwalPertemuanDto
+import com.example.presenmuh.data.model.JadwalPertemuanUpdateRequest
 import com.example.presenmuh.data.model.JadwalRequest
 import com.example.presenmuh.data.model.UserDto
 import com.example.presenmuh.data.repository.ApiResult
@@ -19,6 +21,9 @@ data class JadwalUiState(
     val selectedSchedule: JadwalDto? = null,
     val assistants: List<UserDto> = emptyList(),
     val searchQuery: String = "",
+    val pertemuanList: List<JadwalPertemuanDto> = emptyList(),
+    val selectedPertemuan: JadwalPertemuanDto? = null,
+    val pertemuanSearchQuery: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
@@ -75,8 +80,12 @@ class JadwalViewModel(
         dynamicFields: Map<String, String>?,
         onSaved: () -> Unit
     ) {
+        if (idAsisten == null || idAsisten <= 0) {
+            _uiState.update { it.copy(errorMessage = "Asisten pengampu mata kuliah wajib dipilih.") }
+            return
+        }
         if (matakuliah.isBlank() || kelas.isBlank() || hari.isBlank() || jamMulai.isBlank() || jamSelesai.isBlank() || ruangan.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Semua field jadwal wajib diisi.") }
+            _uiState.update { it.copy(errorMessage = "Semua field mata kuliah dan jadwal wajib diisi.") }
             return
         }
         if (jamSelesai.trim() <= jamMulai.trim()) {
@@ -124,6 +133,84 @@ class JadwalViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = jadwalRepository.deleteJadwal(jadwalId)) {
                 is ApiResult.Success -> loadSchedules()
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun loadPertemuan(jadwalId: Int, query: String = _uiState.value.pertemuanSearchQuery) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, pertemuanSearchQuery = query) }
+            val jRes = jadwalRepository.getJadwal(jadwalId)
+            val pRes = jadwalRepository.listPertemuanJadwal(jadwalId = jadwalId, query = query)
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    selectedSchedule = if (jRes is ApiResult.Success) jRes.data else it.selectedSchedule,
+                    pertemuanList = if (pRes is ApiResult.Success) pRes.data else emptyList(),
+                    errorMessage = (pRes as? ApiResult.Error)?.message ?: (jRes as? ApiResult.Error)?.message
+                )
+            }
+        }
+    }
+
+    fun loadPertemuanDetail(jadwalId: Int, pertemuanId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = jadwalRepository.listPertemuanJadwal(jadwalId = jadwalId)) {
+                is ApiResult.Success -> {
+                    val target = res.data.find { it.id == pertemuanId }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            pertemuanList = res.data,
+                            selectedPertemuan = target,
+                            errorMessage = if (target == null) "Jadwal pertemuan tidak ditemukan." else null
+                        )
+                    }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun updatePertemuan(
+        jadwalId: Int,
+        pertemuanId: Int,
+        hari: String,
+        tanggalPertemuan: String,
+        jamMulai: String,
+        jamSelesai: String,
+        ruangan: String,
+        catatanPerubahan: String,
+        dynamicFields: Map<String, String>?,
+        onSaved: () -> Unit
+    ) {
+        if (hari.isBlank() || jamMulai.isBlank() || jamSelesai.isBlank() || ruangan.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Hari, jam mulai, jam selesai, dan ruangan wajib diisi.") }
+            return
+        }
+        if (jamSelesai.trim() <= jamMulai.trim()) {
+            _uiState.update { it.copy(errorMessage = "Jam selesai harus lebih besar dari jam mulai.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val req = JadwalPertemuanUpdateRequest(
+                hari = hari.trim(),
+                tanggalPertemuan = tanggalPertemuan.trim().takeIf { it.isNotEmpty() },
+                jamMulai = jamMulai.trim(),
+                jamSelesai = jamSelesai.trim(),
+                ruangan = ruangan.trim(),
+                catatanPerubahan = catatanPerubahan.trim().takeIf { it.isNotEmpty() },
+                dynamicFields = dynamicFields
+            )
+            when (val res = jadwalRepository.updatePertemuanJadwal(jadwalId, pertemuanId, req)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                    onSaved()
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
