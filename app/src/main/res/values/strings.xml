@@ -4,19 +4,16 @@
     <string name="title_login">Masuk PresenMUH</string>
     <string name="title_register">Daftar Akun</string>
     <string name="title_admin_dashboard">Dashboard Admin</string>
-    <string name="title_siswa_list">Data Siswa</string>
-    <string name="title_siswa_form">Form Data Siswa</string>
-    <string name="title_enrollment">Enrollment Kelas</string>
-    <string name="title_asisten_manage">Kelola Asisten</string>
-    <string name="title_admin_rekap">Rekap &amp; Gaji</string>
+    <string name="title_asisten_list">Data Asisten Dosen</string>
+    <string name="title_asisten_form">Form Data Asisten</string>
+    <string name="title_admin_rekap">Rekap Kehadiran &amp; Gaji</string>
+    <string name="title_rekap_gaji_form">Form Slip Gaji 8 Pertemuan</string>
     <string name="title_asisten_dashboard">Dashboard Asisten</string>
     <string name="title_jadwal_list">Jadwal Perkuliahan</string>
     <string name="title_jadwal_form">Form Jadwal</string>
     <string name="title_materi_list">Materi Perkuliahan</string>
     <string name="title_materi_form">Form Materi</string>
-    <string name="title_presensi_list">Riwayat Presensi</string>
-    <string name="title_presensi_form">Input Presensi</string>
-    <string name="title_presensi_detail">Detail Presensi</string>
-    <string name="title_asisten_gaji">Rekap Gaji Saya</string>
-    <string name="title_siswa_dashboard">Portal Siswa</string>
+    <string name="title_presensi_list">Presensi Kehadiran Asisten</string>
+    <string name="title_presensi_form">Form Presensi Asisten</string>
+    <string name="title_asisten_gaji">Rekap &amp; Honor Saya</string>
 </resources>
