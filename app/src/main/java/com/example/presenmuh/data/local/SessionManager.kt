@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Persists JWT Access/Refresh tokens and active user session metadata securely
- * using Android Keystore-backed EncryptedSharedPreferences (FR-07, NFR-14).
+ * using Android Keystore-backed EncryptedSharedPreferences (FR-04, NFR-09).
  */
 class SessionManager(context: Context) {
 
@@ -44,9 +44,22 @@ class SessionManager(context: Context) {
             .putString(KEY_USERNAME, user.username)
             .putString(KEY_NAMA, user.nama)
             .putString(KEY_ROLE, user.role)
-            .putString(KEY_NOMOR_INDUK, user.nomorInduk)
+            .putString(KEY_STATUS, user.status)
+            .putString(KEY_TELEGRAM_ID, user.telegramId)
+            .putString(KEY_FOTO_URL, user.fotoProfilUrl)
+            .putBoolean(KEY_PROFILE_COMPLETED, user.isProfileCompleted)
             .apply()
         _isLoggedIn.value = true
+    }
+
+    fun updateUserSnapshot(user: UserDto) {
+        prefs.edit()
+            .putString(KEY_NAMA, user.nama)
+            .putString(KEY_STATUS, user.status)
+            .putString(KEY_TELEGRAM_ID, user.telegramId)
+            .putString(KEY_FOTO_URL, user.fotoProfilUrl)
+            .putBoolean(KEY_PROFILE_COMPLETED, user.isProfileCompleted)
+            .apply()
     }
 
     fun updateTokens(accessToken: String, refreshToken: String) {
@@ -69,7 +82,10 @@ class SessionManager(context: Context) {
     fun getUsername(): String = prefs.getString(KEY_USERNAME, "") ?: ""
     fun getNama(): String = prefs.getString(KEY_NAMA, "") ?: ""
     fun getRole(): String = prefs.getString(KEY_ROLE, "") ?: ""
-    fun getNomorInduk(): String = prefs.getString(KEY_NOMOR_INDUK, "") ?: ""
+    fun getStatus(): String? = prefs.getString(KEY_STATUS, null)
+    fun getTelegramId(): String? = prefs.getString(KEY_TELEGRAM_ID, null)
+    fun getFotoUrl(): String? = prefs.getString(KEY_FOTO_URL, null)
+    fun isProfileCompleted(): Boolean = prefs.getBoolean(KEY_PROFILE_COMPLETED, false)
 
     fun getBaseUrl(): String {
         val raw = prefs.getString(KEY_BASE_URL, BuildConfig.BASE_URL)?.trim().orEmpty()
@@ -90,7 +106,10 @@ class SessionManager(context: Context) {
         private const val KEY_USERNAME = "username"
         private const val KEY_NAMA = "nama"
         private const val KEY_ROLE = "role"
-        private const val KEY_NOMOR_INDUK = "nomor_induk"
+        private const val KEY_STATUS = "status"
+        private const val KEY_TELEGRAM_ID = "telegram_id"
+        private const val KEY_FOTO_URL = "foto_profil_url"
+        private const val KEY_PROFILE_COMPLETED = "is_profile_completed"
         private const val KEY_BASE_URL = "base_url"
     }
 }

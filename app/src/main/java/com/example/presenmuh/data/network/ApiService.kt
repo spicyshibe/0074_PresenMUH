@@ -1,14 +1,13 @@
 package com.example.presenmuh.data.network
 
 import com.example.presenmuh.data.model.*
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.*
 
 interface ApiService {
 
     // === Auth ===
-    @POST("api/auth/register")
-    suspend fun register(@Body request: RegisterRequest): ApiResponse<AuthData>
-
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): ApiResponse<AuthData>
 
@@ -21,9 +20,40 @@ interface ApiService {
     @GET("api/auth/me")
     suspend fun getMe(): ApiResponse<UserDto>
 
-    // === Users / Asisten CRUDS (Admin) ===
+    // === Dashboard & Global Tarif Gaji ===
+    @GET("api/dashboard/asdos")
+    suspend fun getAsdosDashboard(): ApiResponse<AsdosDashboardData>
+
+    @GET("api/dashboard/admin")
+    suspend fun getAdminDashboard(): ApiResponse<AdminDashboardData>
+
+    @GET("api/tarif-gaji")
+    suspend fun listTarifGaji(): ApiResponse<List<TarifGajiDto>>
+
+    @PUT("api/tarif-gaji/{status}")
+    suspend fun updateTarifGaji(
+        @Path("status") status: String,
+        @Body request: UpdateTarifRequest
+    ): ApiResponse<TarifGajiDto>
+
+    // === Profile ===
+    @GET("api/profile")
+    suspend fun getProfile(): ApiResponse<UserDto>
+
+    @Multipart
+    @PUT("api/profile")
+    suspend fun updateProfile(
+        @Part foto: MultipartBody.Part? = null,
+        @Part("nama") nama: RequestBody? = null,
+        @Part("telegram_id") telegramId: RequestBody? = null,
+        @Part("password") password: RequestBody? = null,
+        @Part("dynamic_fields") dynamicFields: RequestBody? = null
+    ): ProfileUpdateResponse
+
+    // === Users CRUDS + CSV (Admin) ===
     @GET("api/users")
     suspend fun listUsers(
+        @Query("status") status: String? = null,
         @Query("role") role: String? = null,
         @Query("q") q: String? = null
     ): ApiResponse<List<UserDto>>
@@ -32,7 +62,7 @@ interface ApiService {
     suspend fun getUserById(@Path("id") id: Int): ApiResponse<UserDto>
 
     @POST("api/users")
-    suspend fun createUser(@Body request: UserMutationRequest): ApiResponse<UserDto>
+    suspend fun createUser(@Body request: UserMutationRequest): UserCreateResponse
 
     @PUT("api/users/{id}")
     suspend fun updateUser(
@@ -43,11 +73,38 @@ interface ApiService {
     @DELETE("api/users/{id}")
     suspend fun deleteUser(@Path("id") id: Int): ApiResponse<Any>
 
-    // === Jadwal Asistensi & Atur Pertemuan + Materi 1..16 ===
+    @Multipart
+    @POST("api/users/import-csv")
+    suspend fun importUsersCsv(@Part file: MultipartBody.Part): CsvImportResponse<UserDto>
+
+    // === Matakuliah CRUDS + CSV (Admin) ===
+    @GET("api/matakuliah")
+    suspend fun listMatakuliah(@Query("q") q: String? = null): ApiResponse<List<MatakuliahDto>>
+
+    @GET("api/matakuliah/{id}")
+    suspend fun getMatakuliahById(@Path("id") id: Int): ApiResponse<MatakuliahDto>
+
+    @POST("api/matakuliah")
+    suspend fun createMatakuliah(@Body request: MatakuliahRequest): ApiResponse<MatakuliahDto>
+
+    @PUT("api/matakuliah/{id}")
+    suspend fun updateMatakuliah(
+        @Path("id") id: Int,
+        @Body request: MatakuliahRequest
+    ): ApiResponse<MatakuliahDto>
+
+    @DELETE("api/matakuliah/{id}")
+    suspend fun deleteMatakuliah(@Path("id") id: Int): ApiResponse<Any>
+
+    @Multipart
+    @POST("api/matakuliah/import-csv")
+    suspend fun importMatakuliahCsv(@Part file: MultipartBody.Part): CsvImportResponse<MatakuliahDto>
+
+    // === Jadwal CRUDS + CSV ===
     @GET("api/jadwal")
     suspend fun listJadwal(
         @Query("q") q: String? = null,
-        @Query("asistenId") asistenId: Int? = null
+        @Query("userId") userId: Int? = null
     ): ApiResponse<List<JadwalDto>>
 
     @GET("api/jadwal/{id}")
@@ -65,32 +122,11 @@ interface ApiService {
     @DELETE("api/jadwal/{id}")
     suspend fun deleteJadwal(@Path("id") id: Int): ApiResponse<Any>
 
-    @GET("api/jadwal/{jadwalId}/pertemuan")
-    suspend fun listPertemuanJadwal(
-        @Path("jadwalId") jadwalId: Int,
-        @Query("q") q: String? = null
-    ): ApiResponse<List<JadwalPertemuanDto>>
+    @Multipart
+    @POST("api/jadwal/import-csv")
+    suspend fun importJadwalCsv(@Part file: MultipartBody.Part): CsvImportResponse<JadwalDto>
 
-    @POST("api/jadwal/{jadwalId}/pertemuan")
-    suspend fun createPertemuanJadwal(
-        @Path("jadwalId") jadwalId: Int,
-        @Body request: JadwalPertemuanMutationRequest
-    ): ApiResponse<JadwalPertemuanDto>
-
-    @PUT("api/jadwal/{jadwalId}/pertemuan/{pertemuanId}")
-    suspend fun updatePertemuanJadwal(
-        @Path("jadwalId") jadwalId: Int,
-        @Path("pertemuanId") pertemuanId: Int,
-        @Body request: JadwalPertemuanMutationRequest
-    ): ApiResponse<JadwalPertemuanDto>
-
-    @DELETE("api/jadwal/{jadwalId}/pertemuan/{pertemuanId}")
-    suspend fun deletePertemuanJadwal(
-        @Path("jadwalId") jadwalId: Int,
-        @Path("pertemuanId") pertemuanId: Int
-    ): ApiResponse<Any>
-
-    // === Presensi Kehadiran Asisten (Auto-synced per Pertemuan) ===
+    // === Presensi CRUDS ===
     @GET("api/presensi")
     suspend fun listPresensi(
         @Query("jadwalId") jadwalId: Int? = null,
@@ -99,6 +135,9 @@ interface ApiService {
 
     @GET("api/presensi/{id}")
     suspend fun getPresensiById(@Path("id") id: Int): ApiResponse<PresensiDto>
+
+    @POST("api/presensi")
+    suspend fun createPresensi(@Body request: PresensiRequest): ApiResponse<PresensiDto>
 
     @PUT("api/presensi/{id}")
     suspend fun updatePresensi(
@@ -109,39 +148,20 @@ interface ApiService {
     @DELETE("api/presensi/{id}")
     suspend fun deletePresensi(@Path("id") id: Int): ApiResponse<Any>
 
-    // === Rekap Kehadiran & CRUDS Gaji 8 Pertemuan ===
-    @GET("api/rekap/kehadiran")
-    suspend fun getRekapKehadiran(
-        @Query("jadwalId") jadwalId: Int? = null,
-        @Query("asistenId") asistenId: Int? = null,
-        @Query("q") q: String? = null
-    ): ApiResponse<List<RekapKehadiranDto>>
-
+    // === Rekap Gaji 8 Kolom & Arsip Cetak (Admin) ===
     @GET("api/rekap/gaji")
     suspend fun getRekapGaji(
-        @Query("asistenId") asistenId: Int? = null,
-        @Query("q") q: String? = null,
-        @Query("status") status: String? = null
-    ): ApiResponse<List<RekapGajiDto>>
+        @Query("bulanAwal") bulanAwal: String,
+        @Query("bulanAkhir") bulanAkhir: String,
+        @Query("q") q: String? = null
+    ): RekapGajiResponse
 
-    @GET("api/rekap/gaji/{id}")
-    suspend fun getRekapGajiById(@Path("id") id: Int): ApiResponse<RekapGajiDto>
+    @POST("api/rekap/gaji/cetak")
+    suspend fun cetakRekapGaji(@Body request: CetakGajiRequest): ApiResponse<List<RekapArsipDto>>
 
-    @POST("api/rekap/gaji")
-    suspend fun createRekapGaji(@Body request: RekapGajiMutationRequest): ApiResponse<RekapGajiDto>
-
-    @PUT("api/rekap/gaji/{id}")
-    suspend fun updateRekapGaji(
-        @Path("id") id: Int,
-        @Body request: RekapGajiMutationRequest
-    ): ApiResponse<RekapGajiDto>
-
-    @PUT("api/rekap/gaji/{id}/status")
-    suspend fun updateStatusPembayaran(
-        @Path("id") id: Int,
-        @Body request: UpdatePaymentStatusRequest
-    ): ApiResponse<RekapGajiDto>
+    @GET("api/rekap/gaji/arsip")
+    suspend fun listRekapArsip(@Query("q") q: String? = null): ApiResponse<List<RekapArsipDto>>
 
     @DELETE("api/rekap/gaji/{id}")
-    suspend fun deleteRekapGaji(@Path("id") id: Int): ApiResponse<Any>
+    suspend fun deleteRekapArsip(@Path("id") id: Int): ApiResponse<Any>
 }

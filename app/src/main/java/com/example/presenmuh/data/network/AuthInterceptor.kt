@@ -38,7 +38,6 @@ class AuthInterceptor(
 
         val path = original.url.encodedPath
         val isPublicAuth = path.endsWith("/api/auth/login") ||
-            path.endsWith("/api/auth/register") ||
             path.endsWith("/api/auth/refresh-token")
 
         if (!isPublicAuth) {

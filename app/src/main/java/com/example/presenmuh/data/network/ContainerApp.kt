@@ -11,19 +11,20 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 interface ContainerApp {
+    val context: Context
     val sessionManager: SessionManager
     val fileExportManager: FileExportManager
     val authRepository: AuthRepository
+    val dashboardRepository: DashboardRepository
+    val profileRepository: ProfileRepository
     val userRepository: UserRepository
+    val matakuliahRepository: MatakuliahRepository
     val jadwalRepository: JadwalRepository
     val presensiRepository: PresensiRepository
     val rekapRepository: RekapRepository
 }
 
-/**
- * Manual Dependency Injection container following course practical pattern (ContainerApp).
- */
-class ContainerDataApp(private val context: Context) : ContainerApp {
+class ContainerDataApp(override val context: Context) : ContainerApp {
 
     override val sessionManager: SessionManager by lazy {
         SessionManager(context)
@@ -39,8 +40,8 @@ class ContainerDataApp(private val context: Context) : ContainerApp {
         }
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(25, TimeUnit.SECONDS)
+            .writeTimeout(25, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(sessionManager))
             .authenticator(TokenAuthenticator(sessionManager))
             .addInterceptor(logging)
@@ -59,8 +60,17 @@ class ContainerDataApp(private val context: Context) : ContainerApp {
     override val authRepository: AuthRepository by lazy {
         AuthRepository(apiService, sessionManager)
     }
+    override val dashboardRepository: DashboardRepository by lazy {
+        DashboardRepository(apiService)
+    }
+    override val profileRepository: ProfileRepository by lazy {
+        ProfileRepository(apiService, sessionManager)
+    }
     override val userRepository: UserRepository by lazy {
         UserRepository(apiService)
+    }
+    override val matakuliahRepository: MatakuliahRepository by lazy {
+        MatakuliahRepository(apiService)
     }
     override val jadwalRepository: JadwalRepository by lazy {
         JadwalRepository(apiService)

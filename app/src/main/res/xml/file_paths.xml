@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <files-path name="exported_reports" path="PresenMUH/" />
+    <files-path name="exported_reports" path="reports/" />
+    <files-path name="legacy_exported_reports" path="PresenMUH/" />
     <external-files-path name="ext_documents" path="Documents/PresenMUH/" />
     <cache-path name="cache_reports" path="." />
 </paths>

@@ -1,58 +1,46 @@
 package com.example.presenmuh.data.repository
 
-import com.example.presenmuh.data.model.RekapGajiDto
-import com.example.presenmuh.data.model.RekapGajiMutationRequest
-import com.example.presenmuh.data.model.RekapKehadiranDto
-import com.example.presenmuh.data.model.UpdatePaymentStatusRequest
+import com.example.presenmuh.data.model.*
 import com.example.presenmuh.data.network.ApiService
+
+data class RekapGajiBundle(
+    val rows: List<RekapGajiRowDto>,
+    val meta: RekapGajiMetaDto
+)
 
 class RekapRepository(private val apiService: ApiService) {
 
-    suspend fun getRekapKehadiran(
-        jadwalId: Int? = null,
-        asistenId: Int? = null,
-        query: String? = null
-    ): ApiResult<List<RekapKehadiranDto>> = safeApiCall {
-        apiService.getRekapKehadiran(
-            jadwalId = jadwalId,
-            asistenId = asistenId,
-            q = query?.takeIf { it.isNotBlank() }
-        ).data ?: emptyList()
-    }
+    suspend fun getRekapGaji(bulanAwal: String, bulanAkhir: String, query: String? = null): ApiResult<RekapGajiBundle> =
+        safeApiCall {
+            val resp = apiService.getRekapGaji(bulanAwal, bulanAkhir, query?.takeIf { it.isNotBlank() })
+            RekapGajiBundle(
+                rows = resp.data,
+                meta = resp.meta ?: RekapGajiMetaDto(bulanAwal = bulanAwal, bulanAkhir = bulanAkhir)
+            )
+        }
 
-    suspend fun getRekapGaji(
-        asistenId: Int? = null,
+    suspend fun cetakRekapGaji(
+        bulanAwal: String,
+        bulanAkhir: String,
         query: String? = null,
-        status: String? = null
-    ): ApiResult<List<RekapGajiDto>> = safeApiCall {
-        apiService.getRekapGaji(
-            asistenId = asistenId,
-            q = query?.takeIf { it.isNotBlank() },
-            status = status?.takeIf { it.isNotBlank() }
-        ).data ?: emptyList()
+        dynamicFields: Map<String, String>? = null
+    ): ApiResult<List<RekapArsipDto>> = safeApiCall {
+        val resp = apiService.cetakRekapGaji(
+            CetakGajiRequest(
+                bulanAwal = bulanAwal,
+                bulanAkhir = bulanAkhir,
+                q = query?.takeIf { it.isNotBlank() },
+                dynamicFields = dynamicFields
+            )
+        )
+        resp.data ?: emptyList()
     }
 
-    suspend fun getRekapGajiById(id: Int): ApiResult<RekapGajiDto> = safeApiCall {
-        apiService.getRekapGajiById(id).data
-            ?: throw IllegalStateException("Data rekap gaji tidak ditemukan.")
+    suspend fun listArsip(query: String? = null): ApiResult<List<RekapArsipDto>> = safeApiCall {
+        apiService.listRekapArsip(query?.takeIf { it.isNotBlank() }).data ?: emptyList()
     }
 
-    suspend fun createRekapGaji(request: RekapGajiMutationRequest): ApiResult<RekapGajiDto> = safeApiCall {
-        val resp = apiService.createRekapGaji(request)
-        resp.data ?: throw IllegalStateException(resp.message ?: "Gagal membuat rekap gaji.")
-    }
-
-    suspend fun updateRekapGaji(id: Int, request: RekapGajiMutationRequest): ApiResult<RekapGajiDto> = safeApiCall {
-        val resp = apiService.updateRekapGaji(id, request)
-        resp.data ?: throw IllegalStateException(resp.message ?: "Gagal memperbarui rekap gaji.")
-    }
-
-    suspend fun updatePaymentStatus(id: Int, status: String): ApiResult<RekapGajiDto> = safeApiCall {
-        val resp = apiService.updateStatusPembayaran(id, UpdatePaymentStatusRequest(status))
-        resp.data ?: throw IllegalStateException(resp.message ?: "Gagal memperbarui status pembayaran.")
-    }
-
-    suspend fun deleteRekapGaji(id: Int): ApiResult<Unit> = safeApiCall {
-        apiService.deleteRekapGaji(id)
+    suspend fun deleteArsip(id: Int): ApiResult<Unit> = safeApiCall {
+        apiService.deleteRekapArsip(id)
     }
 }
