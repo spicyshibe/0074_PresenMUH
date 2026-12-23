@@ -13,31 +13,18 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.presenmuh.ui.view.admin.AdminDashboardScreen
-import com.example.presenmuh.ui.view.admin.AsistenFormScreen
-import com.example.presenmuh.ui.view.admin.AsistenListScreen
-import com.example.presenmuh.ui.view.asisten.AsistenDashboardScreen
-import com.example.presenmuh.ui.view.asisten.JadwalFormScreen
-import com.example.presenmuh.ui.view.asisten.JadwalListScreen
-import com.example.presenmuh.ui.view.asisten.PertemuanFormScreen
-import com.example.presenmuh.ui.view.asisten.PertemuanListScreen
-import com.example.presenmuh.ui.view.asisten.PresensiFormScreen
-import com.example.presenmuh.ui.view.asisten.PresensiListScreen
+import com.example.presenmuh.ui.components.AdminNavTab
+import com.example.presenmuh.ui.components.AsdosNavTab
+import com.example.presenmuh.ui.view.admin.*
+import com.example.presenmuh.ui.view.asisten.*
 import com.example.presenmuh.ui.view.auth.LoginScreen
-import com.example.presenmuh.ui.view.auth.RegisterScreen
-import com.example.presenmuh.ui.view.rekap.AdminRekapScreen
-import com.example.presenmuh.ui.view.rekap.AsistenGajiScreen
-import com.example.presenmuh.ui.view.rekap.RekapGajiFormScreen
-import com.example.presenmuh.ui.viewmodel.AsistenViewModel
-import com.example.presenmuh.ui.viewmodel.AuthViewModel
-import com.example.presenmuh.ui.viewmodel.JadwalViewModel
-import com.example.presenmuh.ui.viewmodel.PenyediaViewModel
-import com.example.presenmuh.ui.viewmodel.PresensiViewModel
-import com.example.presenmuh.ui.viewmodel.RekapViewModel
+import com.example.presenmuh.ui.view.rekap.AdminPresensiScreen
+import com.example.presenmuh.ui.view.rekap.RekapPerolehanGajiScreen
+import com.example.presenmuh.ui.viewmodel.*
 
 private fun dashboardRouteForRole(role: String): String = when (role.uppercase()) {
     "ADMIN" -> DestinasiAdminDashboard.route
-    "ASISTEN" -> DestinasiAsistenDashboard.route
+    "ASDOS_INSTRUKTUR" -> DestinasiAsdosDashboard.route
     else -> DestinasiLogin.route
 }
 
@@ -72,10 +59,7 @@ fun HostNavigasi(
     LaunchedEffect(isLoggedIn) {
         if (!isLoggedIn) {
             val currentRoute = navController.currentBackStackEntry?.destination?.route
-            if (currentRoute != null &&
-                currentRoute != DestinasiLogin.route &&
-                currentRoute != DestinasiRegister.route
-            ) {
+            if (currentRoute != null && currentRoute != DestinasiLogin.route) {
                 navController.navigate(DestinasiLogin.route) {
                     popUpTo(0) { inclusive = true }
                 }
@@ -97,6 +81,32 @@ fun HostNavigasi(
         }
     }
 
+    val navigateAsdosTab: (AsdosNavTab) -> Unit = { tab ->
+        val target = when (tab) {
+            AsdosNavTab.ATTENDANCE -> DestinasiAttendanceList.route
+            AsdosNavTab.DASHBOARD -> DestinasiAsdosDashboard.route
+            AsdosNavTab.PROFILE -> DestinasiProfileView.route
+        }
+        navController.navigate(target) {
+            popUpTo(DestinasiAsdosDashboard.route) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
+    val navigateAdminTab: (AdminNavTab) -> Unit = { tab ->
+        val target = when (tab) {
+            AdminNavTab.PRESENSI -> DestinasiAdminPresensi.route
+            AdminNavTab.JADWAL -> DestinasiManageJadwal.route
+            AdminNavTab.DASHBOARD -> DestinasiAdminDashboard.route
+            AdminNavTab.PENGGUNA -> DestinasiManagePengguna.route
+            AdminNavTab.MATAKULIAH -> DestinasiManageMatakuliah.route
+        }
+        navController.navigate(target) {
+            popUpTo(DestinasiAdminDashboard.route) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -105,200 +115,219 @@ fun HostNavigasi(
         composable(DestinasiLogin.route) {
             LoginScreen(
                 authViewModel = authViewModel,
-                onNavigateToRegister = {
-                    authViewModel.clearError()
-                    navController.navigate(DestinasiRegister.route)
-                },
                 onAuthenticated = navigateAfterAuth
             )
         }
 
-        composable(DestinasiRegister.route) {
-            RegisterScreen(
-                authViewModel = authViewModel,
-                onNavigateBack = {
-                    authViewModel.clearError()
-                    navController.popBackStack()
-                },
-                onAuthenticated = navigateAfterAuth
+        // === ASDOS_INSTRUKTUR FLOWS ===
+        composable(DestinasiAsdosDashboard.route) {
+            val vm: DashboardViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            AsdosDashboardScreen(
+                dashboardViewModel = vm,
+                onSelectBottomTab = navigateAsdosTab,
+                onReminderNavigateProfile = { navigateAsdosTab(AsdosNavTab.PROFILE) },
+                onReminderNavigateAttendance = { navigateAsdosTab(AsdosNavTab.ATTENDANCE) }
             )
         }
 
-        // === Role ADMIN ===
+        composable(DestinasiAttendanceList.route) {
+            val vm: PresensiViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            AttendanceListScreen(
+                presensiViewModel = vm,
+                onSelectBottomTab = navigateAsdosTab,
+                onNavigateForm = { id -> navController.navigate("${DestinasiAttendanceForm.route}/$id") },
+                onNavigateDetail = { id -> navController.navigate("${DestinasiAttendanceDetail.route}/$id") }
+            )
+        }
+
+        composable(
+            route = DestinasiAttendanceForm.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiAttendanceForm.presensiIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiAttendanceForm.presensiIdArg) ?: 0
+            val vm: PresensiViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            AttendanceFormScreen(
+                presensiId = id,
+                presensiViewModel = vm,
+                onSelectBottomTab = navigateAsdosTab,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = DestinasiAttendanceDetail.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiAttendanceDetail.presensiIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiAttendanceDetail.presensiIdArg) ?: 0
+            val vm: PresensiViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            AttendanceDetailScreen(
+                presensiId = id,
+                presensiViewModel = vm,
+                onSelectBottomTab = navigateAsdosTab,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(DestinasiProfileView.route) {
+            val vm: ProfileViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            ProfileViewScreen(
+                profileViewModel = vm,
+                onSelectBottomTab = navigateAsdosTab,
+                onNavigateEdit = { navController.navigate(DestinasiProfileEdit.route) },
+                onConfirmLogout = performLogout
+            )
+        }
+
+        composable(DestinasiProfileEdit.route) {
+            val vm: ProfileViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            ProfileEditScreen(
+                profileViewModel = vm,
+                onSelectBottomTab = navigateAsdosTab,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // === ADMIN FLOWS ===
         composable(DestinasiAdminDashboard.route) {
+            val vm: DashboardViewModel = viewModel(factory = PenyediaViewModel.Factory)
             AdminDashboardScreen(
-                namaAdmin = authViewModel.currentNama().ifBlank { "Administrator" },
-                onNavigateAsisten = { navController.navigate(DestinasiAsistenList.route) },
-                onNavigateJadwal = { navController.navigate(DestinasiJadwalList.route) },
-                onNavigatePresensi = { navController.navigate("${DestinasiPresensiList.route}/0") },
-                onNavigateRekap = { navController.navigate(DestinasiAdminRekap.route) },
-                onLogout = performLogout
+                dashboardViewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
+                onConfirmLogout = performLogout
             )
         }
 
-        composable(DestinasiAsistenList.route) {
+        composable(DestinasiManagePengguna.route) {
             val vm: AsistenViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            AsistenListScreen(
+            ManagePenggunaScreen(
                 viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToForm = { userId ->
-                    navController.navigate("${DestinasiAsistenForm.route}/$userId")
-                }
+                onSelectBottomTab = navigateAdminTab,
+                onNavigateForm = { id -> navController.navigate("${DestinasiPenggunaForm.route}/$id") },
+                onNavigateDetail = { id -> navController.navigate("${DestinasiPenggunaDetail.route}/$id") }
             )
         }
 
         composable(
-            route = DestinasiAsistenForm.routeWithArgs,
-            arguments = listOf(navArgument(DestinasiAsistenForm.userIdArg) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val userId = backStackEntry.arguments?.getInt(DestinasiAsistenForm.userIdArg) ?: 0
+            route = DestinasiPenggunaForm.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiPenggunaForm.userIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiPenggunaForm.userIdArg) ?: 0
             val vm: AsistenViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            AsistenFormScreen(
-                userId = userId,
+            PenggunaFormScreen(
+                userId = id,
                 viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
                 onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(DestinasiAdminRekap.route) {
-            val vm: RekapViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            AdminRekapScreen(
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToGajiForm = { gajiId ->
-                    navController.navigate("${DestinasiRekapGajiForm.route}/$gajiId")
-                }
             )
         }
 
         composable(
-            route = DestinasiRekapGajiForm.routeWithArgs,
-            arguments = listOf(navArgument(DestinasiRekapGajiForm.gajiIdArg) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val gajiId = backStackEntry.arguments?.getInt(DestinasiRekapGajiForm.gajiIdArg) ?: 0
-            val vm: RekapViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            RekapGajiFormScreen(
-                gajiId = gajiId,
+            route = DestinasiPenggunaDetail.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiPenggunaDetail.userIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiPenggunaDetail.userIdArg) ?: 0
+            val vm: AsistenViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            PenggunaDetailScreen(
+                userId = id,
                 viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateEdit = { uid -> navController.navigate("${DestinasiPenggunaForm.route}/$uid") }
+            )
+        }
+
+        composable(DestinasiManageMatakuliah.route) {
+            val vm: MatakuliahViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            ManageMatakuliahScreen(
+                viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
+                onNavigateForm = { id -> navController.navigate("${DestinasiMatakuliahForm.route}/$id") },
+                onNavigateDetail = { id -> navController.navigate("${DestinasiMatakuliahDetail.route}/$id") }
+            )
+        }
+
+        composable(
+            route = DestinasiMatakuliahForm.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiMatakuliahForm.mkIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiMatakuliahForm.mkIdArg) ?: 0
+            val vm: MatakuliahViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            MatakuliahFormScreen(
+                mkId = id,
+                viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
 
-        // === Role ASISTEN ===
-        composable(DestinasiAsistenDashboard.route) {
-            AsistenDashboardScreen(
-                namaAsisten = authViewModel.currentNama().ifBlank { "Asisten" },
-                onNavigateJadwal = { navController.navigate(DestinasiJadwalList.route) },
-                onNavigateGaji = { navController.navigate(DestinasiAsistenGaji.route) },
-                onLogout = performLogout
+        composable(
+            route = DestinasiMatakuliahDetail.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiMatakuliahDetail.mkIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiMatakuliahDetail.mkIdArg) ?: 0
+            val vm: MatakuliahViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            MatakuliahDetailScreen(
+                mkId = id,
+                viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateEdit = { mkId -> navController.navigate("${DestinasiMatakuliahForm.route}/$mkId") }
             )
         }
 
-        composable(DestinasiJadwalList.route) {
+        composable(DestinasiManageJadwal.route) {
             val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            val isAdmin = authViewModel.currentRole().equals("ADMIN", ignoreCase = true)
-            JadwalListScreen(
-                isAdmin = isAdmin,
+            ManageJadwalScreen(
                 viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToForm = { jadwalId ->
-                    if (isAdmin) {
-                        navController.navigate("${DestinasiJadwalForm.route}/$jadwalId")
-                    }
-                },
-                onNavigateToPertemuan = { jadwalId ->
-                    navController.navigate("${DestinasiPertemuanList.route}/$jadwalId")
-                },
-                onNavigateToPresensi = { jadwalId ->
-                    navController.navigate("${DestinasiPresensiList.route}/$jadwalId")
-                }
+                onSelectBottomTab = navigateAdminTab,
+                onNavigateForm = { id -> navController.navigate("${DestinasiJadwalForm.route}/$id") },
+                onNavigateDetail = { id -> navController.navigate("${DestinasiJadwalDetail.route}/$id") }
             )
         }
 
         composable(
             route = DestinasiJadwalForm.routeWithArgs,
             arguments = listOf(navArgument(DestinasiJadwalForm.jadwalIdArg) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiJadwalForm.jadwalIdArg) ?: 0
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiJadwalForm.jadwalIdArg) ?: 0
             val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
             JadwalFormScreen(
-                jadwalId = jadwalId,
-                isAdmin = authViewModel.currentRole().equals("ADMIN", ignoreCase = true),
+                jadwalId = id,
                 viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
 
         composable(
-            route = DestinasiPertemuanList.routeWithArgs,
-            arguments = listOf(navArgument(DestinasiPertemuanList.jadwalIdArg) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiPertemuanList.jadwalIdArg) ?: 0
+            route = DestinasiJadwalDetail.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiJadwalDetail.jadwalIdArg) { type = NavType.IntType })
+        ) { entry ->
+            val id = entry.arguments?.getInt(DestinasiJadwalDetail.jadwalIdArg) ?: 0
             val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            PertemuanListScreen(
-                jadwalId = jadwalId,
+            JadwalDetailScreen(
+                jadwalId = id,
                 viewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToForm = { jId, pId ->
-                    navController.navigate("${DestinasiPertemuanForm.route}/$jId/$pId")
-                }
+                onNavigateEdit = { jId -> navController.navigate("${DestinasiJadwalForm.route}/$jId") }
             )
         }
 
-        composable(
-            route = DestinasiPertemuanForm.routeWithArgs,
-            arguments = listOf(
-                navArgument(DestinasiPertemuanForm.jadwalIdArg) { type = NavType.IntType },
-                navArgument(DestinasiPertemuanForm.pertemuanIdArg) { type = NavType.IntType }
-            )
-        ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiPertemuanForm.jadwalIdArg) ?: 0
-            val pertemuanId = backStackEntry.arguments?.getInt(DestinasiPertemuanForm.pertemuanIdArg) ?: 0
-            val vm: JadwalViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            PertemuanFormScreen(
-                jadwalId = jadwalId,
-                pertemuanId = pertemuanId,
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = DestinasiPresensiList.routeWithArgs,
-            arguments = listOf(navArgument(DestinasiPresensiList.jadwalIdArg) { type = NavType.IntType })
-        ) { backStackEntry ->
-            val jadwalId = backStackEntry.arguments?.getInt(DestinasiPresensiList.jadwalIdArg) ?: 0
+        composable(DestinasiAdminPresensi.route) {
             val vm: PresensiViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            PresensiListScreen(
-                jadwalId = jadwalId,
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToForm = { jId, pId ->
-                    navController.navigate("${DestinasiPresensiForm.route}/$jId/$pId")
-                }
+            AdminPresensiScreen(
+                presensiViewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
+                onNavigateCetakGaji = { navController.navigate(DestinasiAdminCetakGaji.route) }
             )
         }
 
-        composable(
-            route = DestinasiPresensiForm.routeWithArgs,
-            arguments = listOf(
-                navArgument(DestinasiPresensiForm.jadwalIdArg) { type = NavType.IntType },
-                navArgument(DestinasiPresensiForm.presensiIdArg) { type = NavType.IntType }
-            )
-        ) { backStackEntry ->
-            val presensiId = backStackEntry.arguments?.getInt(DestinasiPresensiForm.presensiIdArg) ?: 0
-            val vm: PresensiViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            PresensiFormScreen(
-                presensiId = presensiId,
-                viewModel = vm,
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(DestinasiAsistenGaji.route) {
+        composable(DestinasiAdminCetakGaji.route) {
             val vm: RekapViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            AsistenGajiScreen(
-                viewModel = vm,
+            RekapPerolehanGajiScreen(
+                rekapViewModel = vm,
+                onSelectBottomTab = navigateAdminTab,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

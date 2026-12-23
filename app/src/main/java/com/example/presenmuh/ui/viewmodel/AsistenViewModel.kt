@@ -2,9 +2,10 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.presenmuh.data.model.UserDto
-import com.example.presenmuh.data.model.UserMutationRequest
+import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.model.*
 import com.example.presenmuh.data.repository.ApiResult
+import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,40 +13,61 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class AsistenManageUiState(
+data class PenggunaUiState(
+    val isLoading: Boolean = false,
     val users: List<UserDto> = emptyList(),
     val selectedUser: UserDto? = null,
+    val scheduleOptions: List<JadwalDto> = emptyList(),
     val searchQuery: String = "",
-    val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+    val oneTimeCredentials: List<GeneratedCredentialDto> = emptyList()
 )
 
-/**
- * ViewModel for Admin full CRUDS management on ASISTEN accounts.
- */
-class AsistenViewModel(private val userRepository: UserRepository) : ViewModel() {
+class AsistenViewModel(
+    private val userRepository: UserRepository,
+    private val jadwalRepository: JadwalRepository
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AsistenManageUiState())
-    val uiState: StateFlow<AsistenManageUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(PenggunaUiState())
+    val uiState: StateFlow<PenggunaUiState> = _uiState.asStateFlow()
 
-    fun loadAsisten(query: String = _uiState.value.searchQuery) {
+    fun updateSearch(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        loadUsers(query)
+    }
+
+    fun loadUsers(query: String = _uiState.value.searchQuery) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, searchQuery = query) }
-            when (val res = userRepository.listUsers(role = "ASISTEN", query = query)) {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = userRepository.listUsers(role = "ASDOS_INSTRUKTUR", query = query)) {
                 is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, users = res.data) }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
-    fun loadUserDetail(userId: Int) {
-        if (userId <= 0) {
-            _uiState.update { it.copy(selectedUser = null, errorMessage = null) }
-            return
-        }
+    fun loadFormDependencies(userId: Int) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedUser = null) }
+            when (val jRes = jadwalRepository.listJadwal()) {
+                is ApiResult.Success -> _uiState.update { it.copy(scheduleOptions = jRes.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(errorMessage = jRes.message) }
+            }
+            if (userId > 0) {
+                when (val uRes = userRepository.getUser(userId)) {
+                    is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, selectedUser = uRes.data) }
+                    is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = uRes.message) }
+                }
+            } else {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    fun loadUserDetail(userId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedUser = null) }
             when (val res = userRepository.getUser(userId)) {
                 is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, selectedUser = res.data) }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
@@ -53,63 +75,97 @@ class AsistenViewModel(private val userRepository: UserRepository) : ViewModel()
         }
     }
 
-    fun saveAsisten(
-        userId: Int?,
-        username: String,
-        password: String,
+    fun saveUser(
+        userId: Int,
         nama: String,
-        nomorInduk: String,
-        email: String,
-        noHp: String,
+        status: String,
+        jadwalIds: List<Int>,
+        customUsername: String,
+        customPassword: String,
         dynamicFields: Map<String, String>?,
-        onSaved: () -> Unit
+        onCreatedOrUpdated: () -> Unit
     ) {
-        if (nama.isBlank() || nomorInduk.isBlank() || email.isBlank() || noHp.isBlank() ||
-            (userId == null && (username.isBlank() || password.length < 6))
-        ) {
-            _uiState.update {
-                it.copy(errorMessage = "Lengkapi seluruh field wajib (password min. 6 karakter untuk akun baru).")
-            }
+        if (nama.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Nama pengguna wajib diisi.") }
+            return
+        }
+        if (customPassword.isNotBlank() && customPassword.length < 6) {
+            _uiState.update { it.copy(errorMessage = "Password opsional minimal 6 karakter.") }
             return
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val req = UserMutationRequest(
-                username = if (userId == null) username.trim() else null,
-                password = password.takeIf { it.isNotBlank() },
                 nama = nama.trim(),
-                role = "ASISTEN",
-                nomorInduk = nomorInduk.trim(),
-                email = email.trim(),
-                noHp = noHp.trim(),
+                status = status.uppercase(),
+                jadwalIds = jadwalIds,
+                username = customUsername.trim().takeIf { it.isNotBlank() },
+                password = customPassword.takeIf { it.isNotBlank() },
                 dynamicFields = dynamicFields
             )
-            val res = if (userId == null || userId <= 0) {
-                userRepository.createUser(req)
+            if (userId > 0) {
+                when (val res = userRepository.updateUser(userId, req)) {
+                    is ApiResult.Success -> {
+                        _uiState.update { it.copy(isLoading = false, successMessage = "Pengguna berhasil diperbarui.") }
+                        loadUsers()
+                        onCreatedOrUpdated()
+                    }
+                    is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                }
             } else {
-                userRepository.updateUser(userId, req)
+                when (val res = userRepository.createUser(req)) {
+                    is ApiResult.Success -> {
+                        val creds = listOfNotNull(res.data.generatedCredentials)
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                successMessage = "Akun ${res.data.user.nama} berhasil dibuat.",
+                                oneTimeCredentials = creds
+                            )
+                        }
+                        loadUsers()
+                        if (creds.isEmpty()) onCreatedOrUpdated()
+                    }
+                    is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                }
             }
-            when (res) {
+        }
+    }
+
+    fun deleteUser(userId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = userRepository.deleteUser(userId)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Data asisten tersimpan.") }
-                    onSaved()
+                    _uiState.update { it.copy(isLoading = false, successMessage = "Akun pengguna dihapus.") }
+                    loadUsers()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
-    fun deleteAsisten(userId: Int) {
+    fun importCsv(payload: PickedFilePayload) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val res = userRepository.deleteUser(userId)) {
+            when (val res = userRepository.importCsv(payload)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(successMessage = "Akun asisten berhasil dihapus.") }
-                    loadAsisten()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            successMessage = res.data.message,
+                            oneTimeCredentials = res.data.credentials
+                        )
+                    }
+                    loadUsers()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
+    }
+
+    fun dismissCredentials() {
+        _uiState.update { it.copy(oneTimeCredentials = emptyList()) }
     }
 
     fun clearMessages() {

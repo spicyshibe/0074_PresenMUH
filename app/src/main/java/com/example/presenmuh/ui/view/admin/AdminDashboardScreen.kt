@@ -1,127 +1,249 @@
 package com.example.presenmuh.ui.view.admin
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.SupervisorAccount
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.presenmuh.R
-import com.example.presenmuh.ui.components.PresenTopAppBar
+import androidx.compose.ui.unit.sp
+import com.example.presenmuh.ui.components.*
+import com.example.presenmuh.ui.theme.*
+import com.example.presenmuh.ui.viewmodel.DashboardViewModel
+import java.text.NumberFormat
+import java.util.Locale
+
+private fun formatNominalDecimal(nominal: Long): String {
+    val fmt = NumberFormat.getNumberInstance(Locale.Builder().setLanguage("id").setRegion("ID").build())
+    return "${fmt.format(nominal)},00"
+}
 
 @Composable
 fun AdminDashboardScreen(
-    namaAdmin: String,
-    onNavigateAsisten: () -> Unit,
-    onNavigateJadwal: () -> Unit,
-    onNavigatePresensi: () -> Unit,
-    onNavigateRekap: () -> Unit,
-    onLogout: () -> Unit
+    dashboardViewModel: DashboardViewModel,
+    onSelectBottomTab: (AdminNavTab) -> Unit,
+    onConfirmLogout: () -> Unit
 ) {
+    val state by dashboardViewModel.adminState.collectAsState()
+
+    var instrukturInput by remember { mutableStateOf("") }
+    var asistenInput by remember { mutableStateOf("") }
+    var confirmTarifStatus by remember { mutableStateOf<String?>(null) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        dashboardViewModel.loadAdminDashboard()
+    }
+
+    LaunchedEffect(state.tarifInstruktur, state.tarifAsisten) {
+        instrukturInput = formatNominalDecimal(state.tarifInstruktur)
+        asistenInput = formatNominalDecimal(state.tarifAsisten)
+    }
+
     Scaffold(
-        topBar = {
-            PresenTopAppBar(
-                title = stringResource(R.string.title_admin_dashboard),
-                canNavigateBack = false,
-                actions = {
-                    IconButton(onClick = onLogout) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Logout")
-                    }
-                }
-            )
-        }
+        containerColor = WhiteBg,
+        bottomBar = { AdminBottomNav(selectedTab = AdminNavTab.DASHBOARD, onSelect = onSelectBottomTab) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.End
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                FigmaLogoutPillButton(onClick = { showLogoutDialog = true })
+            }
+
+            FigmaScreenHeader(title = "Presensi Kehadiran Instruktur/Asdos")
+
+            ErrorBanner(state.errorMessage)
+            if (!state.successMessage.isNullOrBlank()) {
+                Surface(
+                    color = BadgeActiveBg,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        text = "Selamat datang, $namaAdmin",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        text = state.successMessage!!,
+                        color = BadgeActiveText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(10.dp)
                     )
-                    Text(
-                        text = "Peran: ADMIN • Pengelola & Penggajian Asisten Dosen",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
+            if (state.isLoading && state.attendanceSummary.isEmpty()) {
+                LoadingBox()
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, LavenderBorder),
+                    color = WhiteBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(LavenderSurface)
+                                .padding(vertical = 10.dp, horizontal = 10.dp)
+                        ) {
+                            Text("Nama", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.28f))
+                            Text("MK", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.32f))
+                            Text("Kelas", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.18f))
+                            Text("Total Kehadiran", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.22f))
+                        }
+                        HorizontalDivider(color = SubtleDivider)
+                        if (state.attendanceSummary.isEmpty()) {
+                            EmptyStateView("Belum ada data penugasan pengajar.")
+                        } else {
+                            state.attendanceSummary.forEachIndexed { idx, row ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp, horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(row.nama, fontSize = 12.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.28f))
+                                    Text(row.matakuliah, fontSize = 12.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
+                                    Text(row.kelas, fontSize = 12.sp, color = MutedText, modifier = Modifier.weight(0.18f))
+                                    Text("${row.totalKehadiran}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.weight(0.22f))
+                                }
+                                if (idx < state.attendanceSummary.lastIndex) {
+                                    HorizontalDivider(color = SubtleDivider)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            AdminMenuCard(
-                title = "Kelola Akun Asisten (CRUDS)",
-                subtitle = "Tambah user asisten baru, ubah profil, hapus, dan cari asisten dosen",
-                icon = Icons.Filled.SupervisorAccount,
-                onClick = onNavigateAsisten
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = "Penentuan Gaji",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = PurpleInk,
+                modifier = Modifier.padding(bottom = 14.dp)
             )
-            AdminMenuCard(
-                title = "Jadwal Asistensi & Mata Kuliah (CRUDS)",
-                subtitle = "Assign mata kuliah ke asisten, tentukan tarif per sesi, dan atur pertemuan serta materi 1-16",
-                icon = Icons.Filled.CalendarMonth,
-                onClick = onNavigateJadwal
+
+            TarifInputRow(
+                label = "Instruktur",
+                value = instrukturInput,
+                onValueChange = {
+                    instrukturInput = it
+                    dashboardViewModel.clearMessages()
+                },
+                onSaveClick = { confirmTarifStatus = "INSTRUKTUR" }
             )
-            AdminMenuCard(
-                title = "Presensi Kehadiran Asisten (CRUDS)",
-                subtitle = "Pantau seluruh catatan masuk/keluar, izin, sakit, serta berita acara asisten",
-                icon = Icons.Filled.Checklist,
-                onClick = onNavigatePresensi
+            Spacer(Modifier.height(12.dp))
+            TarifInputRow(
+                label = "Asisten",
+                value = asistenInput,
+                onValueChange = {
+                    asistenInput = it
+                    dashboardViewModel.clearMessages()
+                },
+                onSaveClick = { confirmTarifStatus = "ASISTEN" }
             )
-            AdminMenuCard(
-                title = "Rekap Kehadiran & Gaji 8 Pertemuan",
-                subtitle = "CRUDS rekap gaji otomatis, ubah status bayar, dan cetak laporan PDF / CSV",
-                icon = Icons.Filled.Assessment,
-                onClick = onNavigateRekap
-            )
+
+            Spacer(Modifier.height(28.dp))
         }
+    }
+
+    confirmTarifStatus?.let { status ->
+        val label = if (status == "INSTRUKTUR") "Gaji Instruktur" else "Gaji Asisten"
+        val rawText = if (status == "INSTRUKTUR") instrukturInput else asistenInput
+        FigmaConfirmDialog(
+            title = "Konfirmasi",
+            message = "Anda yakin untuk menyimpan $label?",
+            confirmText = "Simpan",
+            onConfirm = {
+                confirmTarifStatus = null
+                val withoutDecimals = rawText.substringBefore(",").replace(".", "").trim()
+                dashboardViewModel.updateTarif(status, withoutDecimals)
+            },
+            onDismiss = { confirmTarifStatus = null }
+        )
+    }
+
+    if (showLogoutDialog) {
+        FigmaConfirmDialog(
+            title = "Konfirmasi Log Out",
+            message = "Anda yakin untuk keluar dari akun?",
+            confirmText = "Log Out",
+            isDestructive = true,
+            onConfirm = {
+                showLogoutDialog = false
+                onConfirmLogout()
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
     }
 }
 
 @Composable
-private fun AdminMenuCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    onClick: () -> Unit
+private fun TarifInputRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    onSaveClick: () -> Unit
 ) {
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = PurpleInk,
+            modifier = Modifier.width(84.dp)
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(10.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PurplePrimary,
+                unfocusedBorderColor = LavenderBorder
+            ),
+            modifier = Modifier.weight(1f)
+        )
+        Surface(
+            onClick = onSaveClick,
+            color = PurplePrimary,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.size(48.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = "Simpan $label",
+                    tint = WhiteBg
+                )
             }
         }
     }

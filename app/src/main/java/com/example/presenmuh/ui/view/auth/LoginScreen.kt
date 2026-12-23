@@ -1,36 +1,39 @@
 package com.example.presenmuh.ui.view.auth
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
 import com.example.presenmuh.ui.components.ErrorBanner
+import com.example.presenmuh.ui.components.FigmaLabeledField
+import com.example.presenmuh.ui.components.FigmaPrimaryPillButton
+import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.AuthViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     authViewModel: AuthViewModel,
-    onNavigateToRegister: () -> Unit,
     onAuthenticated: (String) -> Unit
 ) {
     val state by authViewModel.uiState.collectAsState()
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
     var showServerDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.authenticatedRole) {
@@ -41,104 +44,117 @@ fun LoginScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("PresenMUH", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = { showServerDialog = true }) {
-                        Icon(Icons.Filled.Dns, contentDescription = "Atur URL Server")
-                    }
-                }
-            )
-        }
+        containerColor = WhiteBg
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "Sistem Presensi Asisten Dosen",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "Masuk menggunakan akun Admin atau Asisten Dosen",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(24.dp))
-            ErrorBanner(state.errorMessage)
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = username,
-                onValueChange = {
-                    username = it
-                    authViewModel.clearError()
-                },
-                label = { Text("Username atau Email") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = {
-                    password = it
-                    authViewModel.clearError()
-                },
-                label = { Text("Password") },
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(
-                            if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = "Lihat Password"
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(20.dp))
-
-            Button(
-                onClick = { authViewModel.login(username, password) },
-                enabled = !state.isLoading && username.isNotBlank() && password.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
+            IconButton(
+                onClick = { showServerDialog = true },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
             ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                Icon(
+                    imageVector = Icons.Filled.Dns,
+                    contentDescription = "Atur URL Server",
+                    tint = MutedText
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(PurplePrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.EventAvailable,
+                        contentDescription = "PresenMUH Logo",
+                        tint = WhiteBg,
+                        modifier = Modifier.size(34.dp)
                     )
-                } else {
-                    Text("Masuk")
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "PresenMUH",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PurpleInk
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Silakan masuk ke akun Anda",
+                    fontSize = 14.sp,
+                    color = MutedText
+                )
+
+                Spacer(Modifier.height(26.dp))
+                ErrorBanner(state.errorMessage)
+                if (!state.errorMessage.isNullOrBlank()) Spacer(Modifier.height(12.dp))
+
+                FigmaLabeledField(
+                    label = "Username",
+                    value = username,
+                    onValueChange = {
+                        username = it
+                        authViewModel.clearError()
+                    },
+                    placeholder = "Masukkan username"
+                )
+                Spacer(Modifier.height(14.dp))
+
+                FigmaLabeledField(
+                    label = "Password",
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        authViewModel.clearError()
+                    },
+                    placeholder = "Masukkan password",
+                    isPassword = true
+                )
+                Spacer(Modifier.height(24.dp))
+
+                FigmaPrimaryPillButton(
+                    text = "Masuk",
+                    onClick = { authViewModel.login(username, password) },
+                    enabled = username.isNotBlank() && password.isNotBlank(),
+                    isLoading = state.isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                )
+
+                Spacer(Modifier.height(32.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_umy),
+                        contentDescription = "Logo UMY",
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text(
+                        text = "Universitas Muhammadiyah Yogyakarta",
+                        fontSize = 12.sp,
+                        color = MutedText
+                    )
                 }
             }
-
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = onNavigateToRegister) {
-                Text("Belum punya akun? Daftar di sini")
-            }
-
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = "Server API: ${state.serverBaseUrl}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 
@@ -146,7 +162,9 @@ fun LoginScreen(
         var urlInput by remember(state.serverBaseUrl) { mutableStateOf(state.serverBaseUrl) }
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
-            title = { Text("Alamat Server API", fontWeight = FontWeight.Bold) },
+            containerColor = WhiteBg,
+            shape = RoundedCornerShape(20.dp),
+            title = { Text("Alamat Server API", fontWeight = FontWeight.Bold, color = PurpleInk) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -162,26 +180,32 @@ fun LoginScreen(
                             label = { Text("Vercel Cloud") }
                         )
                         AssistChip(
-                            onClick = { urlInput = "http://127.0.0.1:3000/" },
-                            label = { Text("USB Lokal") }
+                            onClick = { urlInput = "http://10.0.2.2:3000/" },
+                            label = { Text("Emulator Lokal") }
                         )
                     }
                     AssistChip(
-                        onClick = { urlInput = "http://10.0.2.2:3000/" },
-                        label = { Text("Emulator Lokal") }
+                        onClick = { urlInput = "http://127.0.0.1:3000/" },
+                        label = { Text("USB Lokal") }
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    authViewModel.updateServerBaseUrl(urlInput)
-                    showServerDialog = false
-                }) {
-                    Text("Simpan")
-                }
+                Button(
+                    onClick = {
+                        authViewModel.updateServerBaseUrl(urlInput)
+                        showServerDialog = false
+                    },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                ) { Text("Simpan") }
             },
             dismissButton = {
-                TextButton(onClick = { showServerDialog = false }) { Text("Batal") }
+                OutlinedButton(
+                    onClick = { showServerDialog = false },
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, LavenderBorder)
+                ) { Text("Batal", color = PurplePrimary) }
             }
         )
     }

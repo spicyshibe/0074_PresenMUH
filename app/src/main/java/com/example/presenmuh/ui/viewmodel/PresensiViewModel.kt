@@ -2,109 +2,131 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.PresensiDto
 import com.example.presenmuh.data.model.PresensiRequest
 import com.example.presenmuh.data.repository.ApiResult
+import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.PresensiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 data class PresensiUiState(
-    val sessions: List<PresensiDto> = emptyList(),
-    val selectedSession: PresensiDto? = null,
-    val searchQuery: String = "",
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val list: List<PresensiDto> = emptyList(),
+    val selected: PresensiDto? = null,
+    val scheduleOptions: List<JadwalDto> = emptyList(),
+    val searchQuery: String = "",
+    val errorMessage: String? = null,
+    val successMessage: String? = null
 )
 
 class PresensiViewModel(
-    private val presensiRepository: PresensiRepository
+    private val presensiRepository: PresensiRepository,
+    private val jadwalRepository: JadwalRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PresensiUiState())
     val uiState: StateFlow<PresensiUiState> = _uiState.asStateFlow()
 
-    fun currentWibTimeHhMm(): String {
-        val fmt = SimpleDateFormat("HH:mm", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Jakarta")
-        }
-        return fmt.format(Date())
+    fun updateSearch(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        loadPresensi(query)
     }
 
-    fun loadHistory(jadwalId: Int, query: String = _uiState.value.searchQuery) {
+    fun loadPresensi(query: String = _uiState.value.searchQuery) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, searchQuery = query) }
-            val jadwalFilter = jadwalId.takeIf { it > 0 }
-            when (val res = presensiRepository.listPresensi(jadwalId = jadwalFilter, query = query)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isLoading = false, sessions = res.data)
-                }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = res.message)
-                }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = presensiRepository.listPresensi(query = query)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, list = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
     fun loadDetail(presensiId: Int) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedSession = null) }
-            when (val res = presensiRepository.getPresensiDetail(presensiId)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isLoading = false, selectedSession = res.data)
-                }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = res.message)
-                }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, selected = null) }
+            when (val res = presensiRepository.getPresensi(presensiId)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, selected = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
-    fun updateSession(
+    fun loadFormDependencies(presensiId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, selected = null) }
+            when (val jRes = jadwalRepository.listJadwal()) {
+                is ApiResult.Success -> _uiState.update { it.copy(scheduleOptions = jRes.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(errorMessage = jRes.message) }
+            }
+            if (presensiId > 0) {
+                when (val pRes = presensiRepository.getPresensi(presensiId)) {
+                    is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, selected = pRes.data) }
+                    is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = pRes.message) }
+                }
+            } else {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    fun validateTimeRange(selectedSchedule: JadwalDto?, jamMasuk: String, jamKeluar: String): String? {
+        if (!jamMasuk.matches(Regex("^\\d{2}:\\d{2}$")) || !jamKeluar.matches(Regex("^\\d{2}:\\d{2}$"))) {
+            return "Format Jam masuk dan Jam keluar harus HH:mm."
+        }
+        val minJadwal = selectedSchedule?.jamMasuk?.take(5)
+        if (!minJadwal.isNullOrBlank() && jamMasuk < minJadwal) {
+            return "Jam masuk tidak boleh kurang dari jam jadwal ($minJadwal WIB)."
+        }
+        if (jamKeluar <= jamMasuk) {
+            return "Jam keluar harus lebih besar dari Jam masuk."
+        }
+        return null
+    }
+
+    fun savePresensi(
         presensiId: Int,
-        statusKehadiran: String,
+        selectedSchedule: JadwalDto?,
+        tanggalIsoOrDmy: String,
+        materi: String,
         jamMasuk: String,
         jamKeluar: String,
-        deskripsi: String,
+        dynamicFields: Map<String, String>?,
         onSaved: () -> Unit
     ) {
-        val cleanMasuk = jamMasuk.trim()
-        val cleanKeluar = jamKeluar.trim()
-        val minJamMulai = _uiState.value.selectedSession?.jadwalJamMulai?.take(5)
-
-        if (statusKehadiran == "HADIR" && cleanMasuk.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Jam masuk wajib diisi untuk status HADIR.") }
+        if (selectedSchedule == null || tanggalIsoOrDmy.isBlank() || materi.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Tanggal, MK (Jadwal), Materi, Jam masuk, dan Jam keluar wajib diisi.") }
             return
         }
-        if (cleanMasuk.isNotBlank() && !minJamMulai.isNullOrBlank() && cleanMasuk < minJamMulai) {
-            _uiState.update {
-                it.copy(errorMessage = "Jam masuk tidak boleh kurang dari jam mulai sesi ($minJamMulai WIB).")
-            }
+        val timeErr = validateTimeRange(selectedSchedule, jamMasuk, jamKeluar)
+        if (timeErr != null) {
+            _uiState.update { it.copy(errorMessage = timeErr) }
             return
         }
-        if (cleanMasuk.isNotBlank() && cleanKeluar.isNotBlank() && cleanKeluar <= cleanMasuk) {
-            _uiState.update { it.copy(errorMessage = "Jam keluar harus lebih besar dari jam masuk.") }
-            return
-        }
-
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val req = PresensiRequest(
-                statusKehadiran = statusKehadiran,
-                jamMasuk = cleanMasuk.takeIf { it.isNotEmpty() },
-                jamKeluar = cleanKeluar.takeIf { it.isNotEmpty() },
-                catatanKegiatan = deskripsi.trim().takeIf { it.isNotEmpty() }
+                idJadwal = selectedSchedule.id,
+                tanggal = tanggalIsoOrDmy.trim(),
+                materi = materi.trim(),
+                jamMasuk = jamMasuk.trim(),
+                jamKeluar = jamKeluar.trim(),
+                dynamicFields = dynamicFields
             )
-            when (val res = presensiRepository.updatePresensi(presensiId, req)) {
+            val res = if (presensiId > 0) {
+                presensiRepository.updatePresensi(presensiId, req)
+            } else {
+                presensiRepository.createPresensi(req)
+            }
+            when (res) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false) }
+                    _uiState.update { it.copy(isLoading = false, successMessage = "Presensi berhasil disimpan.") }
+                    loadPresensi()
                     onSaved()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
@@ -112,17 +134,20 @@ class PresensiViewModel(
         }
     }
 
-    fun resetSession(presensiId: Int, jadwalId: Int) {
+    fun deletePresensi(presensiId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val res = presensiRepository.resetPresensi(presensiId)) {
-                is ApiResult.Success -> loadHistory(jadwalId)
+            when (val res = presensiRepository.deletePresensi(presensiId)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, successMessage = "Presensi berhasil dihapus.") }
+                    loadPresensi()
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
         }
     }
 
-    fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }
 }

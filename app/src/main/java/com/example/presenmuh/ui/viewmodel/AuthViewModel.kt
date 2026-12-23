@@ -3,7 +3,6 @@ package com.example.presenmuh.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.data.local.SessionManager
-import com.example.presenmuh.data.model.RegisterRequest
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +35,7 @@ class AuthViewModel(
 
     fun currentRole(): String = sessionManager.getRole()
     fun currentNama(): String = sessionManager.getNama()
-    fun currentNomorInduk(): String = sessionManager.getNomorInduk()
+    fun currentStatus(): String? = sessionManager.getStatus()
 
     fun updateServerBaseUrl(url: String) {
         val clean = url.trim()
@@ -60,49 +59,6 @@ class AuthViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = authRepository.login(username, password)) {
-                is ApiResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            authenticatedRole = res.data.user.role,
-                            errorMessage = null
-                        )
-                    }
-                }
-                is ApiResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
-                }
-            }
-        }
-    }
-
-    fun register(
-        username: String,
-        password: String,
-        nama: String,
-        role: String,
-        nomorInduk: String,
-        email: String,
-        noHp: String
-    ) {
-        if (username.isBlank() || password.length < 6 || nama.isBlank() || nomorInduk.isBlank() || email.isBlank() || noHp.isBlank()) {
-            _uiState.update {
-                it.copy(errorMessage = "Semua field wajib diisi dan password minimal 6 karakter.")
-            }
-            return
-        }
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val req = RegisterRequest(
-                username = username.trim(),
-                password = password,
-                nama = nama.trim(),
-                role = role,
-                nomorInduk = nomorInduk.trim(),
-                email = email.trim(),
-                noHp = noHp.trim()
-            )
-            when (val res = authRepository.register(req)) {
                 is ApiResult.Success -> {
                     _uiState.update {
                         it.copy(
