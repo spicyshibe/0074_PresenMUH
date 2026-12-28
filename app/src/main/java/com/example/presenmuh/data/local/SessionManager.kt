@@ -16,12 +16,29 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class SessionManager(context: Context) {
 
+    private val appContext = context.applicationContext
+
     private val prefs: SharedPreferences by lazy {
-        val masterKey = MasterKey.Builder(context.applicationContext)
+        runCatching { createEncryptedPrefs() }.getOrElse {
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                    appContext.deleteSharedPreferences(PREF_NAME)
+                } else {
+                    java.io.File(appContext.applicationInfo.dataDir, "shared_prefs/$PREF_NAME.xml").delete()
+                }
+                createEncryptedPrefs()
+            }.getOrElse {
+                appContext.getSharedPreferences("${PREF_NAME}_fallback", Context.MODE_PRIVATE)
+            }
+        }
+    }
+
+    private fun createEncryptedPrefs(): SharedPreferences {
+        val masterKey = MasterKey.Builder(appContext)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
-        EncryptedSharedPreferences.create(
-            context.applicationContext,
+        return EncryptedSharedPreferences.create(
+            appContext,
             PREF_NAME,
             masterKey,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
@@ -33,7 +50,15 @@ class SessionManager(context: Context) {
     val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
 
     init {
-        _isLoggedIn.value = !getAccessToken().isNullOrBlank() && !getRefreshToken().isNullOrBlank()
+        val hasTokens = !getAccessToken().isNullOrBlank() && !getRefreshToken().isNullOrBlank()
+        if (hasTokens && isSupportedRole(getRole())) {
+            _isLoggedIn.value = true
+        } else {
+            if (hasTokens || getRole().isNotBlank()) {
+                clearSession()
+            }
+            _isLoggedIn.value = false
+        }
     }
 
     fun saveSession(accessToken: String, refreshToken: String, user: UserDto) {
@@ -111,5 +136,10 @@ class SessionManager(context: Context) {
         private const val KEY_FOTO_URL = "foto_profil_url"
         private const val KEY_PROFILE_COMPLETED = "is_profile_completed"
         private const val KEY_BASE_URL = "base_url"
+
+        private val SUPPORTED_ROLES = setOf("ADMIN", "ASDOS_INSTRUKTUR")
+
+        fun isSupportedRole(role: String?): Boolean =
+            role?.trim()?.uppercase() in SUPPORTED_ROLES
     }
 }

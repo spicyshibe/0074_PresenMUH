@@ -22,7 +22,7 @@ import com.example.presenmuh.ui.view.rekap.AdminPresensiScreen
 import com.example.presenmuh.ui.view.rekap.RekapPerolehanGajiScreen
 import com.example.presenmuh.ui.viewmodel.*
 
-private fun dashboardRouteForRole(role: String): String = when (role.uppercase()) {
+internal fun dashboardRouteForRole(role: String): String = when (role.trim().uppercase()) {
     "ADMIN" -> DestinasiAdminDashboard.route
     "ASDOS_INSTRUKTUR" -> DestinasiAsdosDashboard.route
     else -> DestinasiLogin.route
@@ -59,9 +59,11 @@ fun HostNavigasi(
     LaunchedEffect(isLoggedIn) {
         if (!isLoggedIn) {
             val currentRoute = navController.currentBackStackEntry?.destination?.route
+                ?: navController.currentDestination?.route
             if (currentRoute != null && currentRoute != DestinasiLogin.route) {
                 navController.navigate(DestinasiLogin.route) {
                     popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
                 }
             }
         }
@@ -76,8 +78,14 @@ fun HostNavigasi(
     }
 
     val navigateAfterAuth: (String) -> Unit = { role ->
-        navController.navigate(dashboardRouteForRole(role)) {
-            popUpTo(0) { inclusive = true }
+        val targetRoute = dashboardRouteForRole(role)
+        val currentRoute = navController.currentBackStackEntry?.destination?.route
+            ?: navController.currentDestination?.route
+        if (targetRoute != DestinasiLogin.route && currentRoute != targetRoute) {
+            navController.navigate(targetRoute) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
 

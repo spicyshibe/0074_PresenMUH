@@ -25,13 +25,27 @@ class AuthViewModel(
 
     private val _uiState = MutableStateFlow(
         AuthUiState(
-            authenticatedRole = if (sessionManager.isLoggedIn.value) sessionManager.getRole() else null,
+            authenticatedRole = null,
             serverBaseUrl = sessionManager.getBaseUrl()
         )
     )
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     val isLoggedIn: StateFlow<Boolean> = sessionManager.isLoggedIn
+
+    init {
+        viewModelScope.launch {
+            sessionManager.isLoggedIn.collect { loggedIn ->
+                if (!loggedIn) {
+                    _uiState.update { it.copy(authenticatedRole = null) }
+                }
+            }
+        }
+    }
+
+    fun consumeAuthenticatedRole() {
+        _uiState.update { it.copy(authenticatedRole = null) }
+    }
 
     fun currentRole(): String = sessionManager.getRole()
     fun currentNama(): String = sessionManager.getNama()
@@ -60,12 +74,24 @@ class AuthViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = authRepository.login(username, password)) {
                 is ApiResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            authenticatedRole = res.data.user.role,
-                            errorMessage = null
-                        )
+                    val role = res.data.user.role
+                    if (SessionManager.isSupportedRole(role)) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                authenticatedRole = role,
+                                errorMessage = null
+                            )
+                        }
+                    } else {
+                        sessionManager.clearSession()
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                authenticatedRole = null,
+                                errorMessage = "Peran akun '$role' tidak didukung oleh aplikasi."
+                            )
+                        }
                     }
                 }
                 is ApiResult.Error -> {

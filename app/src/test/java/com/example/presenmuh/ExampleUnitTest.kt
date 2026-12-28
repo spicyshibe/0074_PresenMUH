@@ -1,7 +1,12 @@
 package com.example.presenmuh
 
+import com.example.presenmuh.data.local.SessionManager
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.ui.components.toDynamicFieldsMap
+import com.example.presenmuh.ui.navigation.DestinasiAdminDashboard
+import com.example.presenmuh.ui.navigation.DestinasiAsdosDashboard
+import com.example.presenmuh.ui.navigation.DestinasiLogin
+import com.example.presenmuh.ui.navigation.dashboardRouteForRole
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -29,5 +34,20 @@ class ExampleUnitTest {
         assertEquals(2, map!!.size)
         assertEquals("TI", map["Lab"])
         assertEquals("5", map["Semester"])
+    }
+
+    @Test
+    fun legacyAndUnsupportedRolesAreRejectedToPreventLoginNavigationLoop() {
+        assertTrue(SessionManager.isSupportedRole("ADMIN"))
+        assertTrue(SessionManager.isSupportedRole("ASDOS_INSTRUKTUR"))
+        assertTrue(SessionManager.isSupportedRole(" admin "))
+        assertFalse(SessionManager.isSupportedRole("ASISTEN"))
+        assertFalse(SessionManager.isSupportedRole(""))
+        assertFalse(SessionManager.isSupportedRole(null))
+
+        assertEquals(DestinasiAdminDashboard.route, dashboardRouteForRole("ADMIN"))
+        assertEquals(DestinasiAsdosDashboard.route, dashboardRouteForRole("ASDOS_INSTRUKTUR"))
+        assertEquals(DestinasiLogin.route, dashboardRouteForRole("ASISTEN"))
+        assertEquals(DestinasiLogin.route, dashboardRouteForRole(""))
     }
 }

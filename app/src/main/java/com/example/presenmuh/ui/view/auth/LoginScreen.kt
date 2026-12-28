@@ -39,6 +39,7 @@ fun LoginScreen(
     LaunchedEffect(state.authenticatedRole) {
         val role = state.authenticatedRole
         if (!role.isNullOrBlank()) {
+            authViewModel.consumeAuthenticatedRole()
             onAuthenticated(role)
         }
     }

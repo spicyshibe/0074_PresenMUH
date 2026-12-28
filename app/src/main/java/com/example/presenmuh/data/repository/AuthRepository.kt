@@ -17,6 +17,10 @@ class AuthRepository(
             resp.data ?: throw IllegalStateException(resp.message ?: "Login gagal.")
         }
         if (result is ApiResult.Success) {
+            if (!SessionManager.isSupportedRole(result.data.user.role)) {
+                sessionManager.clearSession()
+                return ApiResult.Error("Peran akun '${result.data.user.role}' tidak didukung oleh aplikasi.")
+            }
             sessionManager.saveSession(
                 result.data.accessToken,
                 result.data.refreshToken,
