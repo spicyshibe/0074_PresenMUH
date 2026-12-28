@@ -52,24 +52,11 @@ fun LoginScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            IconButton(
-                onClick = { showServerDialog = true },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Dns,
-                    contentDescription = "Atur URL Server",
-                    tint = MutedText
-                )
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 24.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 56.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -155,6 +142,20 @@ fun LoginScreen(
                         color = MutedText
                     )
                 }
+            }
+
+            // Place after scrollable Column so full-screen pointer input doesn't swallow top-right taps
+            IconButton(
+                onClick = { showServerDialog = true },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Dns,
+                    contentDescription = "Atur URL Server",
+                    tint = MutedText
+                )
             }
         }
     }
