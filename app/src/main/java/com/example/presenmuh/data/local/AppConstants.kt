@@ -172,6 +172,7 @@ object AppConstants {
         const val MAX_PAGES = 50
         const val LOOKBACK_MONTHS = 3
         const val ATTENDANCE_LOOKBACK_YEARS = 1
+        const val ATTENDANCE_LOOKAHEAD_YEARS = 1
         const val PICKER_MIN_YEAR = 1970
         const val PICKER_MAX_YEAR = 2199
         const val DEFAULT_PICKER_HOUR = 8

@@ -105,7 +105,7 @@ object PeriodDefaults {
 
     /**
      * Returns allowed `[minMillis, maxMillis]` attendance range dynamically anchored around
-     * [referenceCal]: up to `ATTENDANCE_LOOKBACK_YEARS` back through the end of today.
+     * [referenceCal]: `ATTENDANCE_LOOKBACK_YEARS` back through `ATTENDANCE_LOOKAHEAD_YEARS` ahead.
      */
     fun attendanceDateRange(referenceCal: Calendar = Calendar.getInstance()): Pair<Long, Long> {
         val minCal = (referenceCal.clone() as Calendar).apply {
@@ -116,6 +116,7 @@ object PeriodDefaults {
             set(Calendar.MILLISECOND, 0)
         }
         val maxCal = (referenceCal.clone() as Calendar).apply {
+            add(Calendar.YEAR, AppConstants.Bounds.ATTENDANCE_LOOKAHEAD_YEARS)
             set(Calendar.HOUR_OF_DAY, 23)
             set(Calendar.MINUTE, 59)
             set(Calendar.SECOND, 59)
