@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing -->
+    <dimen name="space_xxxs">1dp</dimen>
+    <dimen name="space_xxs">2dp</dimen>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_5">5dp</dimen>
+    <dimen name="space_sm">6dp</dimen>
+    <dimen name="space_md">8dp</dimen>
+    <dimen name="space_10">10dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_14">14dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_18">18dp</dimen>
+    <dimen name="space_20">20dp</dimen>
+    <dimen name="space_22">22dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_26">26dp</dimen>
+    <dimen name="space_28">28dp</dimen>
+    <dimen name="space_xl">32dp</dimen>
+    <dimen name="space_vertical_login">56dp</dimen>
+    <dimen name="space_fab_bottom">80dp</dimen>
+    <dimen name="space_cta_bottom">84dp</dimen>
+    <dimen name="space_double_fab_bottom">92dp</dimen>
+
+    <!-- Radii & Borders -->
+    <dimen name="stroke_hairline">1dp</dimen>
+    <dimen name="stroke_medium">1.5dp</dimen>
+    <dimen name="stroke_progress">2dp</dimen>
+    <dimen name="shadow_nav">6dp</dimen>
+    <dimen name="radius_sm">8dp</dimen>
+    <dimen name="radius_field">10dp</dimen>
+    <dimen name="radius_md">12dp</dimen>
+    <dimen name="radius_card">14dp</dimen>
+    <dimen name="radius_lg">16dp</dimen>
+    <dimen name="radius_dialog">20dp</dimen>
+    <dimen name="radius_dialog_lg">22dp</dimen>
+    <dimen name="radius_pill">50dp</dimen>
+
+    <!-- Component Sizes & Iconography -->
+    <dimen name="icon_mini">14dp</dimen>
+    <dimen name="icon_sm">16dp</dimen>
+    <dimen name="icon_md">18dp</dimen>
+    <dimen name="icon_lg">20dp</dimen>
+    <dimen name="icon_logo_umy">28dp</dimen>
+    <dimen name="icon_logo_app">34dp</dimen>
+    <dimen name="size_back_btn">36dp</dimen>
+    <dimen name="size_btn_height">48dp</dimen>
+    <dimen name="size_brand_box">64dp</dimen>
+    <dimen name="size_tarif_label_width">84dp</dimen>
+    <dimen name="size_avatar_md">112dp</dimen>
+    <dimen name="size_avatar_lg">116dp</dimen>
+    <dimen name="dialog_max_height_md">280dp</dimen>
+    <dimen name="dialog_max_height_lg">300dp</dimen>
+    <dimen name="dialog_max_height_xl">320dp</dimen>
+
+    <!-- Horizontal Table & Empty View Widths -->
+    <dimen name="width_empty_table">340dp</dimen>
+    <dimen name="table_jadwal_width">560dp</dimen>
+    <dimen name="col_jadwal_hari">64dp</dimen>
+    <dimen name="col_jadwal_jam">92dp</dimen>
+    <dimen name="col_jadwal_mk">126dp</dimen>
+    <dimen name="col_jadwal_kelas">48dp</dimen>
+    <dimen name="col_jadwal_ruangan">82dp</dimen>
+    <dimen name="col_jadwal_action">134dp</dimen>
+
+    <dimen name="table_rekap_width">780dp</dimen>
+    <dimen name="col_rekap_tanggal">86dp</dimen>
+    <dimen name="col_rekap_nama">116dp</dimen>
+    <dimen name="col_rekap_mk">140dp</dimen>
+    <dimen name="col_rekap_semester">66dp</dimen>
+    <dimen name="col_rekap_ta">92dp</dimen>
+    <dimen name="col_rekap_status">86dp</dimen>
+    <dimen name="col_rekap_kehadiran">74dp</dimen>
+    <dimen name="col_rekap_gaji">100dp</dimen>
+
+    <!-- Typography -->
+    <dimen name="text_micro">9sp</dimen>
+    <dimen name="text_xxs">10sp</dimen>
+    <dimen name="text_xs">11sp</dimen>
+    <dimen name="text_sm">12sp</dimen>
+    <dimen name="text_md">13sp</dimen>
+    <dimen name="text_base">14sp</dimen>
+    <dimen name="text_lg">15sp</dimen>
+    <dimen name="text_subtitle">16sp</dimen>
+    <dimen name="text_dialog_title">18sp</dimen>
+    <dimen name="text_picker_year">18sp</dimen>
+    <dimen name="text_dialog_title_lg">19sp</dimen>
+    <dimen name="text_section">20sp</dimen>
+    <dimen name="text_header">23sp</dimen>
+    <dimen name="text_brand">26sp</dimen>
+    <dimen name="text_body_large">16sp</dimen>
+    <dimen name="text_body_large_line_height">24sp</dimen>
+    <dimen name="text_letter_spacing_body">0.5sp</dimen>
+</resources>

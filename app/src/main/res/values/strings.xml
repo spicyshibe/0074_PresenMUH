@@ -1,23 +1,352 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App & Navigation Titles -->
     <string name="app_name">PresenMUH</string>
     <string name="back">Kembali</string>
     <string name="title_login">Masuk PresenMUH</string>
     <string name="title_admin_dashboard">Dashboard Admin</string>
+    <string name="title_admin_attendance_monitor">Presensi Kehadiran Instruktur/Asdos</string>
     <string name="title_manage_pengguna">Manage Pengguna</string>
-    <string name="title_form_pengguna">Form Pengguna</string>
+    <string name="title_form_pengguna">Pengguna</string>
     <string name="title_detail_pengguna">Detail Pengguna</string>
     <string name="title_manage_matakuliah">Manage Mata Kuliah</string>
-    <string name="title_form_matakuliah">Form Matakuliah</string>
+    <string name="title_form_matakuliah">Matakuliah</string>
     <string name="title_detail_matakuliah">Detail Matakuliah</string>
     <string name="title_manage_jadwal">Jadwal</string>
-    <string name="title_form_jadwal">Form Jadwal</string>
+    <string name="title_form_jadwal">Jadwal</string>
     <string name="title_detail_jadwal">Detail Jadwal</string>
     <string name="title_admin_presensi">Presensi</string>
     <string name="title_cetak_gaji">Rekap Perolehan Gaji</string>
-    <string name="title_asdos_dashboard">Dashboard</string>
+    <string name="title_asdos_dashboard">Jadwal Asistensi</string>
     <string name="title_asdos_attendance">Attendance</string>
     <string name="title_asdos_presensi_form">Presensi</string>
     <string name="title_asdos_presensi_detail">Detail Presensi</string>
     <string name="title_asdos_profile">Profile</string>
-    <string name="title_asdos_profile_edit">Edit Profile</string>
+    <string name="title_asdos_profile_edit">Profile</string>
+
+    <!-- Bottom Navigation Tabs -->
+    <string name="tab_attendance">Attendance</string>
+    <string name="tab_dashboard">Dashboard</string>
+    <string name="tab_profile">Profile</string>
+    <string name="tab_presensi">Presensi</string>
+    <string name="tab_jadwal">Jadwal</string>
+    <string name="tab_pengguna">Pengguna</string>
+    <string name="tab_matakuliah">Matakuliah</string>
+
+    <!-- Common Actions & Symbols -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_save_lower">simpan</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_hapus">Hapus</string>
+    <string name="action_details">Details</string>
+    <string name="action_change">Ubah</string>
+    <string name="action_search">Cari</string>
+    <string name="action_upload">Upload</string>
+    <string name="action_uploading">Mengunggah…</string>
+    <string name="action_done">Selesai</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_upload_csv">Upload CSV</string>
+    <string name="action_logout">Log Out</string>
+    <string name="action_upload_photo">unggah</string>
+    <string name="action_reset_default_period">Periode Default</string>
+    <string name="confirm_title">Konfirmasi</string>
+    <string name="dash_empty">—</string>
+    <string name="short_dash">-</string>
+    <string name="range_dash">-</string>
+    <string name="search_placeholder_default">Cari…</string>
+    <string name="search_data_placeholder">Cari data…</string>
+    <string name="cd_clear">Bersihkan</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_toggle_password">Toggle password</string>
+    <string name="cd_toggle_optional_attrs">Toggle atribut tambahan</string>
+    <string name="cd_select_month">Pilih bulan</string>
+    <string name="cd_prev_year">Tahun sebelumnya</string>
+    <string name="cd_next_year">Tahun berikutnya</string>
+    <string name="time_wib_fmt">%1$s WIB</string>
+    <string name="time_range_fmt">%1$s-%2$s</string>
+    <string name="example_prefix_fmt">Contoh: %1$s</string>
+    <string name="currency_prefix">Rp</string>
+
+    <!-- Option Arrays -->
+    <string-array name="hari_options">
+        <item>Senin</item>
+        <item>Selasa</item>
+        <item>Rabu</item>
+        <item>Kamis</item>
+        <item>Jumat</item>
+        <item>Sabtu</item>
+    </string-array>
+
+    <string-array name="teacher_status_options">
+        <item>INSTRUKTUR</item>
+        <item>ASISTEN</item>
+    </string-array>
+
+    <string-array name="month_short_names">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Agu</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+
+    <!-- Login & Server Configuration -->
+    <string name="login_subtitle">Silakan masuk ke akun Anda</string>
+    <string name="label_username">Username</string>
+    <string name="hint_username">Masukkan username</string>
+    <string name="label_password">Password</string>
+    <string name="hint_password">Masukkan password</string>
+    <string name="btn_login">Masuk</string>
+    <string name="footer_umy">Universitas Muhammadiyah Yogyakarta</string>
+    <string name="cd_server_settings">Atur URL Server</string>
+    <string name="cd_app_logo">PresenMUH Logo</string>
+    <string name="cd_umy_logo">Logo UMY</string>
+    <string name="dialog_server_title">Alamat Server API</string>
+    <string name="label_base_url">Base URL</string>
+    <string name="chip_vercel_cloud">Vercel Cloud</string>
+    <string name="chip_emulator_local">Emulator Lokal</string>
+    <string name="chip_usb_local">USB Lokal</string>
+
+    <!-- Shared Modals & Dynamic Fields -->
+    <string name="dialog_logout_title">Konfirmasi Log Out</string>
+    <string name="dialog_logout_msg">Anda yakin untuk keluar dari akun?</string>
+    <string name="dialog_delete_title">Konfirmasi Hapus</string>
+    <string name="dialog_confirm_save_title">Konfirmasi perubahan</string>
+    <string name="dialog_confirm_save_msg">Anda yakin untuk menyimpan perubahan?</string>
+    <string name="dialog_upload_csv_title">Upload CSV</string>
+    <string name="hint_pick_csv">Pilih file CSV…</string>
+    <string name="dialog_one_time_cred_title">Kredensial Akun Baru</string>
+    <string name="dialog_one_time_cred_desc">Simpan dan bagikan username serta kata sandi bawaan berikut kepada pemilik akun (hanya ditampilkan sekali):</string>
+    <string name="cred_header_fmt">%1$s (%2$s)</string>
+    <string name="cred_username_fmt">Username: %1$s</string>
+    <string name="cred_password_fmt">Password: %1$s</string>
+    <string name="label_optional_attrs_fmt">Atribut Tambahan Opsional (%1$d/%2$d)</string>
+    <string name="label_dynamic_fields_fmt">Field Dinamis (%1$d/%2$d)</string>
+    <string name="btn_add_field">Tambah Field</string>
+    <string name="label_attr_key">Atribut</string>
+    <string name="label_attr_value">Nilai</string>
+    <string name="cd_delete_field">Hapus field</string>
+    <string name="dialog_export_title_default">Ekspor Laporan</string>
+    <string name="dialog_export_desc">Pilih format berkas laporan yang akan disimpan ke penyimpanan lokal:</string>
+    <string name="btn_export_pdf">Ekspor sebagai PDF (.pdf)</string>
+    <string name="btn_export_csv">Ekspor sebagai CSV (.csv)</string>
+
+    <!-- Profile -->
+    <string name="label_name">Nama</string>
+    <string name="hint_name">Masukkan nama</string>
+    <string name="label_telegram">Telegram</string>
+    <string name="hint_telegram">@username</string>
+    <string name="hint_password_keep">Masukkan password (kosongkan jika tetap)</string>
+    <string name="placeholder_photo">Foto profil</string>
+    <string name="cd_profile_photo">Foto profil</string>
+    <string name="label_selected_photo_fmt">Terpilih: %1$s</string>
+
+    <!-- Asdos Dashboard & Presensi -->
+    <string name="col_hari">Hari</string>
+    <string name="col_jam">Jam</string>
+    <string name="col_mata_kuliah">Mata Kuliah</string>
+    <string name="col_matakuliah">Matakuliah</string>
+    <string name="col_mk_short">MK</string>
+    <string name="col_kelas_short">Kls</string>
+    <string name="col_kelas">Kelas</string>
+    <string name="col_ruangan">Ruangan</string>
+    <string name="col_tanggal">Tanggal</string>
+    <string name="col_action">Action</string>
+    <string name="asdos_schedule_empty">Belum ada jadwal asistensi yang ditugaskan.</string>
+    <string name="reminder_default_title">Pengingat</string>
+    <string name="attendance_search_hint">Cari tanggal, mata kuliah, materi…</string>
+    <string name="attendance_empty">Belum ada catatan presensi.</string>
+    <string name="dialog_delete_presensi_msg">Anda yakin untuk Menghapus Presensi?</string>
+    <string name="cd_add_presensi">Tambah Presensi</string>
+    <string name="label_tanggal">Tanggal</string>
+    <string name="hint_date_dmy">dd/mm/yyyy</string>
+    <string name="label_mk">MK</string>
+    <string name="hint_select_mk">Masukkan mata kuliah</string>
+    <string name="mk_option_selected_fmt">%1$s (%2$s %3$s)</string>
+    <string name="mk_option_dropdown_fmt">%1$s • %2$s (%3$s-%4$s)</string>
+    <string name="label_materi">Materi</string>
+    <string name="hint_materi">Masukkan materi</string>
+    <string name="label_min_jam_masuk_fmt">Minimal Jam masuk sesuai jadwal: %1$s WIB</string>
+    <string name="label_jam_masuk">Jam masuk</string>
+    <string name="label_jam_masuk_cap">Jam Masuk</string>
+    <string name="label_jam_keluar">Jam keluar</string>
+    <string name="label_jam_keluar_cap">Jam Keluar</string>
+    <string name="hint_time_hhmm">HH:mm</string>
+    <string name="dialog_save_presensi_msg">Anda yakin untuk menyimpan Presensi?</string>
+
+    <!-- Admin Dashboard & Tarif Gaji -->
+    <string name="col_nama">Nama</string>
+    <string name="col_total_kehadiran">Total Kehadiran</string>
+    <string name="admin_summary_empty">Belum ada data penugasan pengajar.</string>
+    <string name="section_penentuan_gaji">Penentuan Gaji</string>
+    <string name="label_instruktur">Instruktur</string>
+    <string name="label_asisten">Asisten</string>
+    <string name="cd_save_tarif_fmt">Simpan %1$s</string>
+    <string name="label_tarif_instruktur">Gaji Instruktur</string>
+    <string name="label_tarif_asisten">Gaji Asisten</string>
+    <string name="dialog_save_tarif_msg_fmt">Anda yakin untuk menyimpan %1$s?</string>
+
+    <!-- Admin Pengguna -->
+    <string name="pengguna_search_hint">Cari nama, status, username…</string>
+    <string name="col_status">Status</string>
+    <string name="pengguna_empty">Belum ada data pengguna.</string>
+    <string name="dialog_delete_pengguna_msg">Anda yakin untuk Menghapus Pengguna ini?</string>
+    <string name="cd_add_pengguna">Tambah Pengguna</string>
+    <string name="csv_field_pengguna">CSV Pengguna (nama, status, jadwal)</string>
+    <string name="label_status">Status</string>
+    <string name="hint_select_status">Pilih status</string>
+    <string name="label_jadwal">Jadwal</string>
+    <string name="hint_select_jadwal">Pilih jadwal</string>
+    <string name="jadwal_summary_item_fmt">%1$s (%2$s)</string>
+    <string name="cred_toggle_create">Kredensial Default Otomatis (Klik untuk kustom)</string>
+    <string name="cred_toggle_edit">Kredensial Akun (Opsional)</string>
+    <string name="label_username_optional">Username (Opsional)</string>
+    <string name="hint_username_auto">Kosongkan agar digenerate otomatis</string>
+    <string name="label_password_optional">Password Awal (Opsional)</string>
+    <string name="hint_password_default">Kosongkan untuk password default</string>
+    <string name="dialog_save_pengguna_msg">Anda yakin untuk menyimpan data Pengguna ini?</string>
+    <string name="dialog_pick_jadwal_title">Pilih Jadwal Pengampu</string>
+    <string name="dialog_pick_jadwal_empty">Belum ada jadwal tersedia.</string>
+    <string name="jadwal_title_optional_kelas_fmt">%1$s (%2$s)</string>
+    <string name="jadwal_item_meta_fmt">%1$s %2$s-%3$s • %4$s</string>
+
+    <!-- Admin Matakuliah -->
+    <string name="matakuliah_search_hint">Cari nama matakuliah, tahun ajaran…</string>
+    <string name="col_smt">SMT</string>
+    <string name="col_sks">SKS</string>
+    <string name="matakuliah_empty">Belum ada data matakuliah.</string>
+    <string name="dialog_delete_matakuliah_msg">Anda yakin untuk Menghapus Matakuliah ini?</string>
+    <string name="cd_add_matakuliah">Tambah Matakuliah</string>
+    <string name="csv_field_matakuliah">CSV Matakuliah (nama, semester, tahun_ajaran, sks)</string>
+    <string name="hint_nama_matakuliah">Masukkan nama matakuliah</string>
+    <string name="hint_smt_fmt">Masukkan semester (%1$d-%2$d)</string>
+    <string name="label_tahun_ajaran">Tahun Ajaran</string>
+    <string name="hint_sks_fmt">Masukkan jumlah SKS (%1$d-%2$d)</string>
+    <string name="dialog_save_matakuliah_msg">Anda yakin untuk menyimpan data Matakuliah ini?</string>
+
+    <!-- Admin Jadwal -->
+    <string name="jadwal_search_hint">Cari hari, matakuliah, kelas, ruangan…</string>
+    <string name="jadwal_empty">Belum ada jadwal mengajar.</string>
+    <string name="dialog_delete_jadwal_msg">Anda yakin untuk Menghapus Jadwal ini?</string>
+    <string name="cd_add_jadwal">Tambah Jadwal</string>
+    <string name="csv_field_jadwal">CSV Jadwal (hari, matakuliah, jam_masuk, jam_keluar, ruangan)</string>
+    <string name="hint_select_matakuliah">Pilih mata kuliah</string>
+    <string name="mk_short_fmt">%1$s (SMT %2$d)</string>
+    <string name="mk_full_fmt">%1$s (SMT %2$d / %3$s)</string>
+    <string name="hint_ruangan">Contoh: Lab Komputer 1</string>
+    <string name="label_kelas_optional">Kelas (Opsional)</string>
+    <string name="hint_kelas">Contoh: TI-A</string>
+    <string name="label_nama_instruktur">Nama Instruktur</string>
+    <string name="hint_select_instruktur">Pilih instruktur</string>
+    <string name="label_nama_asisten">Nama Asisten</string>
+    <string name="hint_select_asisten">Pilih asisten</string>
+    <string name="dialog_save_jadwal_msg">Anda yakin untuk menyimpan data Jadwal ini?</string>
+    <string name="dialog_pick_asisten_title">Pilih Nama Asisten</string>
+    <string name="dialog_pick_asisten_empty">Belum ada pengguna berstatus ASISTEN.</string>
+    <string name="asisten_item_fmt">%1$s (%2$s)</string>
+
+    <!-- Admin Presensi & Rekap Gaji -->
+    <string name="admin_presensi_search_hint">Cari tanggal, MK, atau nama…</string>
+    <string name="admin_presensi_empty">Belum ada catatan presensi masuk.</string>
+    <string name="btn_cetak_gaji">Cetak Gaji</string>
+    <string name="cd_arsip_cetak">Arsip Cetak</string>
+    <string name="label_bulan_colon">Bulan :</string>
+    <string name="rekap_search_hint">Cari nama, matakuliah, tahun ajaran…</string>
+    <string name="rekap_empty">Tidak ada data kehadiran pada rentang bulan tersebut.</string>
+    <string name="col_semester">Semester</string>
+    <string name="col_tahun_ajaran">Tahun Ajaran</string>
+    <string name="col_kehadiran">Kehadiran</string>
+    <string name="col_gaji">Gaji</string>
+    <string name="label_total_pembayaran">Total Pembayaran</string>
+    <string name="btn_cetak">Cetak</string>
+    <string name="dialog_export_payroll_title">Cetak Rekap Perolehan Gaji</string>
+    <string name="dialog_arsip_title">Arsip Cetak Gaji</string>
+    <string name="dialog_arsip_empty">Belum ada arsip pencetakan gaji.</string>
+    <string name="cd_delete_arsip">Hapus arsip</string>
+    <string name="arsip_header_fmt">%1$s • %2$s</string>
+    <string name="arsip_subtitle_fmt">%1$s s.d. %2$s • %3$dx = %4$s</string>
+    <string name="dialog_picker_start_title">Pilih Bulan Awal</string>
+    <string name="dialog_picker_end_title">Pilih Bulan Akhir</string>
+
+    <!-- File Export Manager -->
+    <string name="csv_payroll_header">Tanggal,Nama,MK,Semester,Tahun Ajaran,Status,Kehadiran,Tarif Status,Gaji</string>
+    <string name="pdf_payroll_title_fmt">REKAP PEROLEHAN GAJI PRESENMUH (%1$s s.d. %2$s)</string>
+    <string name="pdf_payroll_divider">===========================================================================</string>
+    <string name="pdf_payroll_row_header_fmt">%1$d. %2$s [%3$s] | Tanggal: %4$s</string>
+    <string name="pdf_payroll_row_course_fmt">   MK / SMT / TA : %1$s | SMT %2$d | TA %3$s</string>
+    <string name="pdf_payroll_row_pay_fmt">   Kehadiran     : %1$d pertemuan x %2$s = %3$s</string>
+    <string name="pdf_payroll_grand_total_fmt">TOTAL KESELURUHAN (%1$d baris): %2$s</string>
+    <string name="err_read_selected_file">Gagal membaca berkas yang dipilih.</string>
+
+    <!-- Validation, Status & Error Messages -->
+    <string name="err_http_401">Sesi berakhir atau kredensial salah. Silakan login kembali.</string>
+    <string name="err_http_403">Anda tidak memiliki izin mengakses fitur ini.</string>
+    <string name="err_http_404">Data tidak ditemukan.</string>
+    <string name="err_http_409">Data duplikat atau masih terhubung dengan data lain.</string>
+    <string name="err_http_generic_fmt">Gagal terhubung ke server (HTTP %1$d).</string>
+    <string name="err_network_io">Tidak dapat terhubung ke server. Periksa koneksi jaringan atau Base URL.</string>
+    <string name="err_unknown">Terjadi kesalahan yang tidak diketahui.</string>
+    <string name="err_login_failed">Login gagal.</string>
+    <string name="err_login_empty">Username dan password wajib diisi.</string>
+    <string name="err_server_url_scheme">URL server harus diawali http:// atau https://</string>
+    <string name="err_role_unsupported_fmt">Peran akun \'%1$s\' tidak didukung oleh aplikasi.</string>
+    <string name="err_dashboard_asdos">Gagal memuat Dashboard Asdos.</string>
+    <string name="err_dashboard_admin">Gagal memuat Dashboard Admin.</string>
+    <string name="err_tarif_save">Gagal menyimpan tarif gaji.</string>
+    <string name="err_tarif_invalid_fmt">Nominal gaji %1$s tidak valid.</string>
+    <string name="msg_tarif_saved_fmt">Tarif Gaji %1$s berhasil disimpan.</string>
+    <string name="err_profile_not_found">Data profil tidak ditemukan.</string>
+    <string name="err_profile_unavailable">Profil pengguna tidak tersedia.</string>
+    <string name="err_profile_update">Gagal memperbarui profil.</string>
+    <string name="err_profile_name_blank">Nama tidak boleh kosong.</string>
+    <string name="err_profile_password_min_fmt">Password baru minimal %1$d karakter.</string>
+    <string name="msg_profile_saved">Perubahan profil berhasil disimpan.</string>
+    <string name="err_user_not_found">Pengguna tidak ditemukan.</string>
+    <string name="err_user_create">Gagal menambahkan pengguna.</string>
+    <string name="err_user_update">Gagal memperbarui pengguna.</string>
+    <string name="msg_users_imported_fmt">%1$d pengguna berhasil diimpor.</string>
+    <string name="err_user_name_blank">Nama pengguna wajib diisi.</string>
+    <string name="err_user_password_min_fmt">Password opsional minimal %1$d karakter.</string>
+    <string name="msg_user_updated">Pengguna berhasil diperbarui.</string>
+    <string name="msg_user_created_fmt">Akun %1$s berhasil dibuat.</string>
+    <string name="msg_user_deleted">Akun pengguna dihapus.</string>
+    <string name="err_matakuliah_not_found">Data matakuliah tidak ditemukan.</string>
+    <string name="err_matakuliah_create">Gagal menambah matakuliah.</string>
+    <string name="err_matakuliah_update">Gagal memperbarui matakuliah.</string>
+    <string name="msg_matakuliah_imported_fmt">%1$d matakuliah berhasil diimpor.</string>
+    <string name="err_matakuliah_validation_fmt">Matakuliah &amp; Tahun Ajaran wajib diisi, SMT (%1$d..%2$d), SKS (%3$d..%4$d).</string>
+    <string name="msg_matakuliah_saved">Data matakuliah disimpan.</string>
+    <string name="msg_matakuliah_deleted">Matakuliah dihapus.</string>
+    <string name="err_jadwal_not_found">Jadwal tidak ditemukan.</string>
+    <string name="err_jadwal_create">Gagal menambahkan jadwal.</string>
+    <string name="err_jadwal_update">Gagal memperbarui jadwal.</string>
+    <string name="msg_jadwal_imported_fmt">%1$d jadwal berhasil diimpor.</string>
+    <string name="err_jadwal_required">Hari, Mata Kuliah, Jam masuk, Jam keluar, dan Ruangan wajib diisi.</string>
+    <string name="err_jadwal_time_order">Jam keluar harus lebih besar dari Jam masuk.</string>
+    <string name="msg_jadwal_saved">Jadwal mengajar berhasil disimpan.</string>
+    <string name="msg_jadwal_deleted">Jadwal berhasil dihapus.</string>
+    <string name="err_presensi_not_found">Data presensi tidak ditemukan.</string>
+    <string name="err_presensi_create">Gagal menyimpan presensi.</string>
+    <string name="err_presensi_update">Gagal memperbarui presensi.</string>
+    <string name="err_presensi_time_format">Format Jam masuk dan Jam keluar harus HH:mm.</string>
+    <string name="err_presensi_min_start_fmt">Jam masuk tidak boleh kurang dari jam jadwal (%1$s WIB).</string>
+    <string name="err_presensi_time_order">Jam keluar harus lebih besar dari Jam masuk.</string>
+    <string name="err_presensi_required">Tanggal, MK (Jadwal), Materi, Jam masuk, dan Jam keluar wajib diisi.</string>
+    <string name="msg_presensi_saved">Presensi berhasil disimpan.</string>
+    <string name="msg_presensi_deleted">Presensi berhasil dihapus.</string>
+    <string name="err_rekap_range">Bulan akhir tidak boleh lebih kecil dari Bulan awal.</string>
+    <string name="err_rekap_empty_export">Tidak ada data kehadiran pada rentang bulan terpilih untuk dicetak.</string>
+    <string name="msg_arsip_deleted">Arsip cetak dihapus.</string>
+    <string name="msg_export_saved_fmt">Berhasil ekspor %1$s ke penyimpanan aplikasi.</string>
+    <string name="err_export_failed_fmt">Gagal ekspor file: %1$s</string>
 </resources>
