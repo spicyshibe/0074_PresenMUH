@@ -2,6 +2,7 @@ package com.example.presenmuh.ui.components
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -32,12 +35,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.model.GeneratedCredentialDto
 import com.example.presenmuh.ui.theme.*
-import androidx.compose.foundation.text.KeyboardOptions
 
 @Composable
 fun FigmaScreenHeader(
@@ -49,25 +51,25 @@ fun FigmaScreenHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 12.dp),
+            .padding(top = Dimens.SpaceMd, bottom = Dimens.Space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (canNavigateBack) {
             IconButton(
                 onClick = onNavigateBack,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(Dimens.SizeBackBtn)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
+                    contentDescription = stringResource(R.string.back),
                     tint = PurpleInk
                 )
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(Dimens.SpaceXs))
         }
         Text(
             text = title,
-            fontSize = 23.sp,
+            fontSize = Dimens.TextHeader,
             fontWeight = FontWeight.Bold,
             color = PurpleInk,
             maxLines = 1,
@@ -76,7 +78,7 @@ fun FigmaScreenHeader(
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd),
             content = trailing
         )
     }
@@ -87,27 +89,28 @@ fun FigmaLogoutPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val logoutLabel = stringResource(R.string.action_logout)
     Surface(
         onClick = onClick,
         color = DangerRedBg,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(Dimens.RadiusPill),
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = Dimens.Space14, vertical = Dimens.SpaceMd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                contentDescription = "Log Out",
+                contentDescription = logoutLabel,
                 tint = DangerRed,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(Dimens.IconSm)
             )
             Text(
-                text = "Log Out",
+                text = logoutLabel,
                 color = DangerRed,
-                fontSize = 13.sp,
+                fontSize = Dimens.TextMd,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -118,25 +121,36 @@ fun FigmaLogoutPillButton(
 fun CompactSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    placeholder: String = "Cari...",
+    placeholder: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val effectivePlaceholder = placeholder ?: stringResource(R.string.search_placeholder_default)
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(placeholder, fontSize = 13.sp, color = MutedText) },
+        placeholder = { Text(effectivePlaceholder, fontSize = Dimens.TextMd, color = MutedText) },
         leadingIcon = {
-            Icon(Icons.Filled.Search, contentDescription = "Cari", tint = PurplePrimary, modifier = Modifier.size(20.dp))
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = stringResource(R.string.action_search),
+                tint = PurplePrimary,
+                modifier = Modifier.size(Dimens.IconLg)
+            )
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Bersihkan", tint = MutedText, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.cd_clear),
+                        tint = MutedText,
+                        modifier = Modifier.size(Dimens.IconMd)
+                    )
                 }
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(Dimens.RadiusCard),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = PurplePrimary,
             unfocusedBorderColor = LavenderBorder,
@@ -154,25 +168,25 @@ fun FigmaTableActionGroup(
     onDetails: () -> Unit
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space5),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ActionMiniButton(
-            label = "Edit",
+            label = stringResource(R.string.action_edit),
             icon = Icons.Filled.Edit,
             bg = LavenderSurface,
             fg = PurplePrimary,
             onClick = onEdit
         )
         ActionMiniButton(
-            label = "Delete",
+            label = stringResource(R.string.action_delete),
             icon = Icons.Filled.DeleteOutline,
             bg = DangerRedBg,
             fg = DangerRed,
             onClick = onDelete
         )
         ActionMiniButton(
-            label = "Details",
+            label = stringResource(R.string.action_details),
             icon = Icons.Filled.Visibility,
             bg = LavenderSurface,
             fg = PurplePrimary,
@@ -192,15 +206,15 @@ private fun ActionMiniButton(
     Surface(
         onClick = onClick,
         color = bg,
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(Dimens.RadiusSm)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = Dimens.SpaceSm, vertical = Dimens.Space5),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.height(1.dp))
-            Text(label, color = fg, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(Dimens.IconMini))
+            Spacer(Modifier.height(Dimens.SpaceXxxs))
+            Text(label, color = fg, fontSize = Dimens.TextMicro, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -210,10 +224,11 @@ fun FigmaDetailCard(
     rows: List<Pair<String, String>>,
     modifier: Modifier = Modifier
 ) {
+    val dashEmpty = stringResource(R.string.dash_empty)
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(Dimens.RadiusCard),
         color = WhiteBg,
-        border = BorderStroke(1.dp, LavenderBorder),
+        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Column {
@@ -221,28 +236,28 @@ fun FigmaDetailCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.Space14),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
                     Text(
                         text = label,
-                        fontSize = 14.sp,
+                        fontSize = Dimens.TextBase,
                         fontWeight = FontWeight.Medium,
                         color = PurpleInk,
                         modifier = Modifier.weight(0.42f)
                     )
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(Dimens.Space12))
                     Text(
-                        text = value.ifBlank { "—" },
-                        fontSize = 14.sp,
+                        text = value.ifBlank { dashEmpty },
+                        fontSize = Dimens.TextBase,
                         color = MutedText,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(0.58f)
                     )
                 }
                 if (idx < rows.lastIndex) {
-                    HorizontalDivider(color = SubtleDivider, thickness = 1.dp)
+                    HorizontalDivider(color = SubtleDivider, thickness = Dimens.StrokeHairline)
                 }
             }
         }
@@ -269,16 +284,16 @@ fun FigmaLabeledField(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            fontSize = 13.sp,
+            fontSize = Dimens.TextMd,
             fontWeight = FontWeight.SemiBold,
             color = PurpleInk,
-            modifier = Modifier.padding(bottom = 6.dp)
+            modifier = Modifier.padding(bottom = Dimens.SpaceSm)
         )
         Box {
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
-                placeholder = { Text(placeholder, fontSize = 13.sp, color = MutedText) },
+                placeholder = { Text(placeholder, fontSize = Dimens.TextMd, color = MutedText) },
                 singleLine = singleLine,
                 minLines = minLines,
                 readOnly = readOnly,
@@ -291,13 +306,13 @@ fun FigmaLabeledField(
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = "Toggle password",
+                                contentDescription = stringResource(R.string.cd_toggle_password),
                                 tint = MutedText
                             )
                         }
                     }
                 } else null,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(Dimens.RadiusField),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimary,
                     unfocusedBorderColor = LavenderBorder,
@@ -323,28 +338,29 @@ fun FigmaPrimaryPillButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     isLoading: Boolean = false,
-    containerColor: Color = PurplePrimary,
+    containerColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
+    val effectiveContainerColor = containerColor ?: PurplePrimary
     Button(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(Dimens.RadiusPill),
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
+            containerColor = effectiveContainerColor,
             contentColor = WhiteBg
         ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = Dimens.Space24, vertical = Dimens.Space12),
         modifier = modifier
     ) {
         if (isLoading) {
             CircularProgressIndicator(
                 color = WhiteBg,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(18.dp)
+                strokeWidth = Dimens.StrokeProgress,
+                modifier = Modifier.size(Dimens.IconMd)
             )
         } else {
-            Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, fontSize = Dimens.TextBase, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -361,17 +377,17 @@ fun FigmaConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WhiteBg,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(Dimens.RadiusDialogLg),
         title = {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PurpleInk)
+            Text(title, fontSize = Dimens.TextDialogTitle, fontWeight = FontWeight.Bold, color = PurpleInk)
         },
         text = {
-            Text(message, fontSize = 14.sp, color = MutedText)
+            Text(message, fontSize = Dimens.TextBase, color = MutedText)
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(Dimens.RadiusPill),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isDestructive) DangerRed else PurplePrimary,
                     contentColor = WhiteBg
@@ -383,10 +399,10 @@ fun FigmaConfirmDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, LavenderBorder)
+                shape = RoundedCornerShape(Dimens.RadiusPill),
+                border = BorderStroke(Dimens.StrokeHairline, LavenderBorder)
             ) {
-                Text("Batal", color = PurplePrimary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_cancel), color = PurplePrimary, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -404,45 +420,50 @@ fun FigmaCsvUploadDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WhiteBg,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(Dimens.RadiusDialogLg),
         title = {
-            Text("Upload CSV", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = PurpleInk)
+            Text(
+                stringResource(R.string.dialog_upload_csv_title),
+                fontSize = Dimens.TextDialogTitleLg,
+                fontWeight = FontWeight.Bold,
+                color = PurpleInk
+            )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(fieldLabel, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = PurpleInk)
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
+                Text(fieldLabel, fontSize = Dimens.TextMd, fontWeight = FontWeight.Medium, color = PurpleInk)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, LavenderBorder),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
+                        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                         color = WhiteBg,
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = selectedFileName ?: "Pilih file CSV...",
-                            fontSize = 12.sp,
+                            text = selectedFileName ?: stringResource(R.string.hint_pick_csv),
+                            fontSize = Dimens.TextSm,
                             color = if (selectedFileName != null) PurpleInk else MutedText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = Dimens.Space12, vertical = Dimens.Space12)
                         )
                     }
                     Surface(
                         onClick = onPickFile,
                         color = LavenderSurface,
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(Dimens.RadiusField)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            modifier = Modifier.padding(horizontal = Dimens.Space12, vertical = Dimens.Space10),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
                         ) {
-                            Icon(Icons.Filled.Search, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(16.dp))
-                            Text("Cari", color = PurplePrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Filled.Search, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(Dimens.IconSm))
+                            Text(stringResource(R.string.action_search), color = PurplePrimary, fontSize = Dimens.TextMd, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -452,19 +473,22 @@ fun FigmaCsvUploadDialog(
             Button(
                 onClick = onUpload,
                 enabled = !selectedFileName.isNullOrBlank() && !isLoading,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(Dimens.RadiusPill),
                 colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
             ) {
-                Text(if (isLoading) "Mengunggah..." else "Upload", fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (isLoading) stringResource(R.string.action_uploading) else stringResource(R.string.action_upload),
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         },
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, LavenderBorder)
+                shape = RoundedCornerShape(Dimens.RadiusPill),
+                border = BorderStroke(Dimens.StrokeHairline, LavenderBorder)
             ) {
-                Text("Batal", color = PurplePrimary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_cancel), color = PurplePrimary, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -479,34 +503,52 @@ fun FigmaOneTimeCredentialsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WhiteBg,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(Dimens.RadiusDialogLg),
         title = {
-            Text("Kredensial Akun Baru", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PurpleInk)
+            Text(
+                stringResource(R.string.dialog_one_time_cred_title),
+                fontSize = Dimens.TextDialogTitle,
+                fontWeight = FontWeight.Bold,
+                color = PurpleInk
+            )
         },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 280.dp)
+                    .heightIn(max = Dimens.DialogMaxHeightMd)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
             ) {
                 Text(
-                    "Simpan dan bagikan username serta kata sandi bawaan berikut kepada pemilik akun (hanya ditampilkan sekali):",
-                    fontSize = 12.sp,
+                    stringResource(R.string.dialog_one_time_cred_desc),
+                    fontSize = Dimens.TextSm,
                     color = MutedText
                 )
                 credentials.forEach { c ->
                     Surface(
                         color = LavenderLight,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, LavenderBorder),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
+                        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text("${c.nama} (${c.status})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = PurpleInk)
-                            Text("Username: ${c.username}", fontSize = 12.sp, color = PurpleHeaderInk)
-                            Text("Password: ${c.temporaryPassword}", fontSize = 12.sp, color = PurpleHeaderInk)
+                        Column(modifier = Modifier.padding(Dimens.Space10)) {
+                            Text(
+                                stringResource(R.string.cred_header_fmt, c.nama, c.status),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = Dimens.TextMd,
+                                color = PurpleInk
+                            )
+                            Text(
+                                stringResource(R.string.cred_username_fmt, c.username),
+                                fontSize = Dimens.TextSm,
+                                color = PurpleHeaderInk
+                            )
+                            Text(
+                                stringResource(R.string.cred_password_fmt, c.temporaryPassword),
+                                fontSize = Dimens.TextSm,
+                                color = PurpleHeaderInk
+                            )
                         }
                     }
                 }
@@ -515,10 +557,10 @@ fun FigmaOneTimeCredentialsDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(Dimens.RadiusPill),
                 colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
             ) {
-                Text("OK", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_ok), fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -531,12 +573,12 @@ fun CollapsibleDynamicFieldsSection(
 ) {
     var expanded by remember { mutableStateOf(fields.isNotEmpty()) }
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Dimens.RadiusMd),
         color = LavenderLight,
-        border = BorderStroke(1.dp, LavenderBorder),
+        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(Dimens.Space12)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -545,19 +587,23 @@ fun CollapsibleDynamicFieldsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Atribut Tambahan Opsional (${fields.size}/5)",
-                    fontSize = 13.sp,
+                    text = stringResource(
+                        R.string.label_optional_attrs_fmt,
+                        fields.size,
+                        AppConstants.Bounds.MAX_DYNAMIC_FIELDS
+                    ),
+                    fontSize = Dimens.TextMd,
                     fontWeight = FontWeight.SemiBold,
                     color = PurpleHeaderInk
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = "Toggle atribut tambahan",
+                    contentDescription = stringResource(R.string.cd_toggle_optional_attrs),
                     tint = PurpleHeaderInk
                 )
             }
             if (expanded) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Dimens.SpaceMd))
                 DynamicFieldsEditor(fields = fields, onFieldsChange = onFieldsChange)
             }
         }
@@ -568,14 +614,15 @@ fun CollapsibleDynamicFieldsSection(
 fun ProfileAvatarCircle(
     fotoUrl: String?,
     previewBytes: ByteArray? = null,
-    size: Dp = 112.dp
+    size: Dp? = null
 ) {
+    val effectiveSize = size ?: Dimens.SizeAvatarMd
     val decodedBytes = remember(fotoUrl, previewBytes) {
         when {
             previewBytes != null -> previewBytes
-            !fotoUrl.isNullOrBlank() && fotoUrl.startsWith("data:image") -> {
+            !fotoUrl.isNullOrBlank() && fotoUrl.startsWith(AppConstants.Network.DATA_URI_IMAGE_PREFIX) -> {
                 runCatching {
-                    val b64 = fotoUrl.substringAfter("base64,", "")
+                    val b64 = fotoUrl.substringAfter(AppConstants.Network.DATA_URI_BASE64_MARKER, "")
                     if (b64.isNotBlank()) Base64.decode(b64, Base64.DEFAULT) else null
                 }.getOrNull()
             }
@@ -587,35 +634,36 @@ fun ProfileAvatarCircle(
         decodedBytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }.getOrNull() }
     }
 
+    val photoDesc = stringResource(R.string.cd_profile_photo)
     Box(
         modifier = Modifier
-            .size(size)
+            .size(effectiveSize)
             .clip(CircleShape)
             .background(LavenderSurface)
-            .border(1.5.dp, LavenderBorder, CircleShape),
+            .border(Dimens.StrokeMedium, LavenderBorder, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         when {
             bitmap != null -> {
                 Image(
                     bitmap = bitmap,
-                    contentDescription = "Foto profil",
+                    contentDescription = photoDesc,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            !fotoUrl.isNullOrBlank() && !fotoUrl.startsWith("data:") -> {
+            !fotoUrl.isNullOrBlank() && !fotoUrl.startsWith(AppConstants.Network.DATA_URI_PREFIX) -> {
                 AsyncImage(
                     model = fotoUrl,
-                    contentDescription = "Foto profil",
+                    contentDescription = photoDesc,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
             }
             else -> {
                 Text(
-                    text = "Foto profil",
-                    fontSize = 13.sp,
+                    text = stringResource(R.string.placeholder_photo),
+                    fontSize = Dimens.TextMd,
                     color = MutedText,
                     fontWeight = FontWeight.Medium
                 )
@@ -624,10 +672,10 @@ fun ProfileAvatarCircle(
     }
 }
 
-enum class AsdosNavTab(val label: String, val icon: ImageVector) {
-    ATTENDANCE("Attendance", Icons.Filled.DateRange),
-    DASHBOARD("Dashboard", Icons.Filled.GridView),
-    PROFILE("Profile", Icons.Filled.PersonOutline)
+enum class AsdosNavTab(@param:StringRes val labelRes: Int, val icon: ImageVector) {
+    ATTENDANCE(R.string.tab_attendance, Icons.Filled.DateRange),
+    DASHBOARD(R.string.tab_dashboard, Icons.Filled.GridView),
+    PROFILE(R.string.tab_profile, Icons.Filled.PersonOutline)
 }
 
 @Composable
@@ -637,20 +685,20 @@ fun AsdosBottomNav(
 ) {
     Surface(
         color = WhiteBg,
-        shadowElevation = 6.dp
+        shadowElevation = Dimens.ShadowNav
     ) {
         Column {
-            HorizontalDivider(color = SubtleDivider, thickness = 1.dp)
+            HorizontalDivider(color = SubtleDivider, thickness = Dimens.StrokeHairline)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(vertical = 8.dp, horizontal = 8.dp),
+                    .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.SpaceMd),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 AsdosNavTab.entries.forEach { tab ->
                     BottomNavItemView(
-                        label = tab.label,
+                        label = stringResource(tab.labelRes),
                         icon = tab.icon,
                         selected = tab == selectedTab,
                         onClick = { onSelect(tab) },
@@ -662,12 +710,12 @@ fun AsdosBottomNav(
     }
 }
 
-enum class AdminNavTab(val label: String, val icon: ImageVector) {
-    PRESENSI("Presensi", Icons.Filled.DateRange),
-    JADWAL("Jadwal", Icons.Filled.Schedule),
-    DASHBOARD("Dashboard", Icons.Filled.GridView),
-    PENGGUNA("Pengguna", Icons.Filled.PersonOutline),
-    MATAKULIAH("Matakuliah", Icons.Filled.Book)
+enum class AdminNavTab(@param:StringRes val labelRes: Int, val icon: ImageVector) {
+    PRESENSI(R.string.tab_presensi, Icons.Filled.DateRange),
+    JADWAL(R.string.tab_jadwal, Icons.Filled.Schedule),
+    DASHBOARD(R.string.tab_dashboard, Icons.Filled.GridView),
+    PENGGUNA(R.string.tab_pengguna, Icons.Filled.PersonOutline),
+    MATAKULIAH(R.string.tab_matakuliah, Icons.Filled.Book)
 }
 
 @Composable
@@ -677,20 +725,20 @@ fun AdminBottomNav(
 ) {
     Surface(
         color = WhiteBg,
-        shadowElevation = 6.dp
+        shadowElevation = Dimens.ShadowNav
     ) {
         Column {
-            HorizontalDivider(color = SubtleDivider, thickness = 1.dp)
+            HorizontalDivider(color = SubtleDivider, thickness = Dimens.StrokeHairline)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                    .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.SpaceXs),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 AdminNavTab.entries.forEach { tab ->
                     BottomNavItemView(
-                        label = tab.label,
+                        label = stringResource(tab.labelRes),
                         icon = tab.icon,
                         selected = tab == selectedTab,
                         onClick = { onSelect(tab) },
@@ -712,29 +760,29 @@ private fun BottomNavItemView(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Dimens.RadiusCard))
             .clickable(onClick = onClick)
-            .padding(vertical = 2.dp),
+            .padding(vertical = Dimens.SpaceXxs),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(if (selected) LavenderSurface else Color.Transparent)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .clip(RoundedCornerShape(Dimens.RadiusPill))
+                .background(if (selected) LavenderSurface else TransparentColor)
+                .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceXs),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 tint = if (selected) PurplePrimary else MutedText,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(Dimens.IconLg)
             )
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(Dimens.SpaceXxs))
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = Dimens.TextXs,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) PurpleInk else MutedText,
             maxLines = 1,

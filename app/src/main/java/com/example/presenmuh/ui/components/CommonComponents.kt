@@ -12,9 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.theme.*
 
@@ -22,23 +23,24 @@ import com.example.presenmuh.ui.theme.*
 fun SearchBarField(
     query: String,
     onQueryChange: (String) -> Unit,
-    placeholder: String = "Cari data...",
+    placeholder: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val effectivePlaceholder = placeholder ?: stringResource(R.string.search_data_placeholder)
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari") },
+        placeholder = { Text(effectivePlaceholder) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.action_search)) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Hapus pencarian")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_search))
                 }
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Dimens.RadiusMd),
         modifier = modifier.fillMaxWidth()
     )
 }
@@ -49,16 +51,23 @@ fun StatusBadge(
     modifier: Modifier = Modifier
 ) {
     val (bg, fg) = when (status.uppercase()) {
-        "AKTIF", "HADIR", "SUDAH_DIBAYAR" -> BadgeActiveBg to BadgeActiveText
-        "NONAKTIF", "IZIN", "SAKIT", "BELUM_DIBAYAR" -> BadgeInactiveBg to BadgeInactiveText
-        "ALPA" -> BadgeDangerBg to BadgeDangerText
+        AppConstants.StatusBadge.AKTIF,
+        AppConstants.StatusBadge.HADIR,
+        AppConstants.StatusBadge.SUDAH_DIBAYAR -> BadgeActiveBg to BadgeActiveText
+
+        AppConstants.StatusBadge.NONAKTIF,
+        AppConstants.StatusBadge.IZIN,
+        AppConstants.StatusBadge.SAKIT,
+        AppConstants.StatusBadge.BELUM_DIBAYAR -> BadgeInactiveBg to BadgeInactiveText
+
+        AppConstants.StatusBadge.ALPA -> BadgeDangerBg to BadgeDangerText
         else -> BadgeInfoBg to BadgeInfoText
     }
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(Dimens.RadiusSm))
             .background(bg)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = Dimens.Space10, vertical = Dimens.SpaceXs)
     ) {
         Text(
             text = status,
@@ -86,12 +95,12 @@ fun ConfirmDeleteDialog(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
             ) {
-                Text("Hapus")
+                Text(stringResource(R.string.action_hapus))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -100,7 +109,7 @@ fun ConfirmDeleteDialog(
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().padding(32.dp),
+        modifier = modifier.fillMaxWidth().padding(Dimens.SpaceXl),
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator()
@@ -110,7 +119,7 @@ fun LoadingBox(modifier: Modifier = Modifier) {
 @Composable
 fun EmptyStateView(message: String, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().padding(32.dp),
+        modifier = modifier.fillMaxWidth().padding(Dimens.SpaceXl),
         contentAlignment = Alignment.Center
     ) {
         Text(

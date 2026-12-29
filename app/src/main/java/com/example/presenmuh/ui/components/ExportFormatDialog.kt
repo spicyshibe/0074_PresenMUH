@@ -7,8 +7,10 @@ import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.example.presenmuh.R
+import com.example.presenmuh.ui.theme.Dimens
 
 /**
  * Explicit PDF vs CSV export format selection dialog per FR-50 and Pedoman D.9.
@@ -24,8 +26,8 @@ fun ExportFormatDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Pilih format berkas laporan yang akan disimpan ke penyimpanan lokal:")
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space10)) {
+                Text(stringResource(R.string.dialog_export_desc))
                 Button(
                     onClick = {
                         onDismiss()
@@ -34,8 +36,8 @@ fun ExportFormatDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.Description, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Ekspor sebagai PDF (.pdf)")
+                    Spacer(Modifier.width(Dimens.SpaceMd))
+                    Text(stringResource(R.string.btn_export_pdf))
                 }
                 OutlinedButton(
                     onClick = {
@@ -45,15 +47,15 @@ fun ExportFormatDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.TableChart, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Ekspor sebagai CSV (.csv)")
+                    Spacer(Modifier.width(Dimens.SpaceMd))
+                    Text(stringResource(R.string.btn_export_csv))
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Tutup")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

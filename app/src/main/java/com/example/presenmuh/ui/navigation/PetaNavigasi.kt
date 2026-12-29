@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.ui.components.AdminNavTab
 import com.example.presenmuh.ui.components.AsdosNavTab
 import com.example.presenmuh.ui.view.admin.*
@@ -23,8 +24,8 @@ import com.example.presenmuh.ui.view.rekap.RekapPerolehanGajiScreen
 import com.example.presenmuh.ui.viewmodel.*
 
 internal fun dashboardRouteForRole(role: String): String = when (role.trim().uppercase()) {
-    "ADMIN" -> DestinasiAdminDashboard.route
-    "ASDOS_INSTRUKTUR" -> DestinasiAsdosDashboard.route
+    AppConstants.Roles.ADMIN -> DestinasiAdminDashboard.route
+    AppConstants.Roles.ASDOS_INSTRUKTUR -> DestinasiAsdosDashboard.route
     else -> DestinasiLogin.route
 }
 
