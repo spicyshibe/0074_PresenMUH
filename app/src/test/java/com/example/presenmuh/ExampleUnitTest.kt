@@ -1,14 +1,15 @@
 package com.example.presenmuh
 
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.SessionManager
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.ApiResponse
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.PaginationMeta
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.fetchAllPages
 import kotlinx.coroutines.runBlocking
-import com.example.presenmuh.ui.components.toDynamicFieldsMap
 import com.example.presenmuh.ui.navigation.DestinasiAdminDashboard
 import com.example.presenmuh.ui.navigation.DestinasiAsdosDashboard
 import com.example.presenmuh.ui.navigation.DestinasiLogin
@@ -34,13 +35,152 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun dynamicFieldsMapDropsBlankKeysAndPreservesValidPairs() {
-        val list = listOf("Lab" to "TI", " " to "Ignored", "Semester" to "5")
-        val map = list.toDynamicFieldsMap()
-        assertNotNull(map)
-        assertEquals(2, map!!.size)
-        assertEquals("TI", map["Lab"])
-        assertEquals("5", map["Semester"])
+    fun nameValidationAllowsLettersAndSpacesOnly() {
+        assertTrue(ValidationHelpers.isLettersAndSpacesOnly("Rafie Rasydan"))
+        assertTrue(ValidationHelpers.isLettersAndSpacesOnly("Implementasi Basis Data"))
+        assertFalse(ValidationHelpers.isLettersAndSpacesOnly("   "))
+        assertFalse(ValidationHelpers.isLettersAndSpacesOnly("Rafie123"))
+        assertFalse(ValidationHelpers.isLettersAndSpacesOnly("Dr. Budi Santoso"))
+        assertFalse(ValidationHelpers.isLettersAndSpacesOnly("Pemrograman Web 2"))
+        assertFalse(ValidationHelpers.isLettersAndSpacesOnly("Algoritma & Struktur Data"))
+        assertEquals("Budi   Santoso".let(ValidationHelpers::normalizeName), "Budi Santoso")
+    }
+
+    @Test
+    fun deskripsiHelpersExtractBuildAndEnforceLength() {
+        assertEquals("", ValidationHelpers.extractDeskripsi(null))
+        assertEquals("Kelas pagi", ValidationHelpers.extractDeskripsi(mapOf("Deskripsi" to "Kelas pagi")))
+        assertEquals(
+            "Lab: TI; Unit: UMY",
+            ValidationHelpers.extractDeskripsi(linkedMapOf("Lab" to "TI", "Unit" to "UMY"))
+        )
+
+        val built = ValidationHelpers.buildDeskripsiDynamicFields("  Catatan penting  ")
+        assertEquals(mapOf(AppConstants.DynamicKeys.DESKRIPSI to "Catatan penting"), built)
+        assertTrue(ValidationHelpers.buildDeskripsiDynamicFields("   ").isEmpty())
+
+        assertTrue(ValidationHelpers.isDeskripsiLengthValid("a".repeat(AppConstants.Bounds.MAX_DESKRIPSI_LENGTH)))
+        assertFalse(ValidationHelpers.isDeskripsiLengthValid("a".repeat(AppConstants.Bounds.MAX_DESKRIPSI_LENGTH + 1)))
+    }
+
+    @Test
+    fun currencyFormattingAndCursorMappingsPreserveInvariants() {
+        assertEquals("", ValidationHelpers.sanitizeTarifDigits("Rp .,-"))
+        assertEquals("75000", ValidationHelpers.sanitizeTarifDigits("0075000"))
+        assertEquals("0", ValidationHelpers.sanitizeTarifDigits("000"))
+
+        assertEquals("", ValidationHelpers.formatTarifWithDecimal(""))
+        assertEquals("0,00", ValidationHelpers.formatTarifWithDecimal("0"))
+        assertEquals("75.000,00", ValidationHelpers.formatTarifWithDecimal("75000"))
+        assertEquals("1.000.000,00", ValidationHelpers.formatTarifWithDecimal("1000000"))
+
+        val digits = "1000000"
+        val formatted = ValidationHelpers.formatTarifWithDecimal(digits)
+        val (origToTrans, transToOrig) = ValidationHelpers.computeCurrencyCursorMappings(digits)
+        assertEquals(digits.length + 1, origToTrans.size)
+        assertEquals(formatted.length + 1, transToOrig.size)
+        for (i in 0 until origToTrans.lastIndex) {
+            assertTrue(origToTrans[i] <= origToTrans[i + 1])
+            assertTrue(origToTrans[i] in 0..formatted.length)
+        }
+        for (t in 0 until transToOrig.lastIndex) {
+            assertTrue(transToOrig[t] <= transToOrig[t + 1])
+            assertTrue(transToOrig[t] in 0..digits.length)
+        }
+        // Tapping inside ",00" snaps back to the end of the integer digits
+        assertEquals(digits.length, transToOrig[formatted.length])
+        assertEquals("1.000.000".length, origToTrans[digits.length])
+    }
+
+    @Test
+    fun academicYearValidationEnforcesTwoFourDigitYears() {
+        assertEquals("2025" to "2026", ValidationHelpers.parseAcademicYearPair("2025/2026"))
+        assertTrue(ValidationHelpers.isValidAcademicYearPair("2025", "2026"))
+        assertFalse(ValidationHelpers.isValidAcademicYearPair("2025", "2025"))
+        assertFalse(ValidationHelpers.isValidAcademicYearPair("2026", "2025"))
+        assertFalse(ValidationHelpers.isValidAcademicYearPair("25", "26"))
+    }
+
+    @Test
+    fun scheduleConflictDetectionBlocksOverlapsAndAllowsAdjacentOrSelfEdit() {
+        val existing = listOf(
+            JadwalDto(
+                id = 10,
+                matakuliah = "Implementasi Basis Data",
+                hari = "Senin",
+                jamMasuk = "08:50:00",
+                jamKeluar = "10:30:00",
+                idInstruktur = 2,
+                namaInstruktur = "Dosen Instruktur A",
+                asistenIds = listOf(3, 4)
+            )
+        )
+        val names = mapOf(2 to "Dosen Instruktur A", 3 to "Rafie Rasydan", 5 to "Asisten Lain")
+
+        // Overlap for asisten id=3 on Senin
+        val conflict = ValidationHelpers.findTeacherScheduleConflict(
+            editingJadwalId = 0,
+            hari = "Senin",
+            jamMasuk = "09:30",
+            jamKeluar = "11:00",
+            selectedTeacherIds = setOf(5, 3),
+            teacherNameById = names,
+            existingSchedules = existing
+        )
+        assertNotNull(conflict)
+        assertEquals("Rafie Rasydan", conflict!!.teacherName)
+        assertEquals("08:50", conflict.jamMasuk)
+
+        // Back-to-back starting exactly at previous jamKeluar (10:30) does NOT conflict
+        assertNull(
+            ValidationHelpers.findTeacherScheduleConflict(
+                editingJadwalId = 0,
+                hari = "Senin",
+                jamMasuk = "10:30",
+                jamKeluar = "12:00",
+                selectedTeacherIds = setOf(2, 3),
+                teacherNameById = names,
+                existingSchedules = existing
+            )
+        )
+
+        // Editing the same schedule id ignores self
+        assertNull(
+            ValidationHelpers.findTeacherScheduleConflict(
+                editingJadwalId = 10,
+                hari = "Senin",
+                jamMasuk = "08:50",
+                jamKeluar = "10:30",
+                selectedTeacherIds = setOf(2, 3),
+                teacherNameById = names,
+                existingSchedules = existing
+            )
+        )
+
+        // Different day does NOT conflict
+        assertNull(
+            ValidationHelpers.findTeacherScheduleConflict(
+                editingJadwalId = 0,
+                hari = "Selasa",
+                jamMasuk = "08:50",
+                jamKeluar = "10:30",
+                selectedTeacherIds = setOf(2, 3),
+                teacherNameById = names,
+                existingSchedules = existing
+            )
+        )
+
+        // Self-assigned overlapping schedules on user assignment
+        val pair = ValidationHelpers.findSelfAssignedScheduleConflict(
+            existing + JadwalDto(
+                id = 11,
+                matakuliah = "Teknologi Server",
+                hari = "Senin",
+                jamMasuk = "10:00:00",
+                jamKeluar = "11:30:00"
+            )
+        )
+        assertNotNull(pair)
     }
 
     @Test
