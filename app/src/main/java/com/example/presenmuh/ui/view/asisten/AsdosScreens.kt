@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.presenmuh.data.local.ContentUriHelper
+import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.ui.components.*
@@ -316,15 +317,16 @@ fun AttendanceFormScreen(
 
     val openDatePicker = {
         val cal = Calendar.getInstance()
+        val parsed = PeriodDefaults.parseIsoDate(tanggalIso)
         DatePickerDialog(
             context,
             { _, year, month, day ->
-                tanggalIso = String.format("%04d-%02d-%02d", year, month + 1, day)
+                tanggalIso = PeriodDefaults.formatIsoDate(year, month, day)
                 presensiViewModel.clearMessages()
             },
-            cal.get(Calendar.YEAR),
-            cal.get(Calendar.MONTH),
-            cal.get(Calendar.DAY_OF_MONTH)
+            parsed?.first ?: cal.get(Calendar.YEAR),
+            parsed?.second ?: cal.get(Calendar.MONTH),
+            parsed?.third ?: cal.get(Calendar.DAY_OF_MONTH)
         ).show()
     }
 
@@ -335,7 +337,7 @@ fun AttendanceFormScreen(
         TimePickerDialog(
             context,
             { _, hourOfDay, minute ->
-                val formatted = String.format("%02d:%02d", hourOfDay, minute)
+                val formatted = String.format(java.util.Locale.US, "%02d:%02d", hourOfDay, minute)
                 if (isMasuk) jamMasuk = formatted else jamKeluar = formatted
                 presensiViewModel.clearMessages()
             },
