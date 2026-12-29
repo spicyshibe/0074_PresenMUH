@@ -27,6 +27,7 @@ import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
@@ -210,7 +211,6 @@ fun ManagePenggunaScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PenggunaFormScreen(
     userId: Int,
@@ -220,15 +220,15 @@ fun PenggunaFormScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
-    val statusOptions = stringArrayResource(R.array.teacher_status_options)
+    val statusOptions = stringArrayResource(R.array.teacher_status_options).toList()
+    val scrollState = rememberScrollState()
 
     var nama by remember { mutableStateOf("") }
     var status by remember { mutableStateOf(AppConstants.TeacherStatus.ASISTEN) }
     var selectedJadwalIds by remember { mutableStateOf<List<Int>>(emptyList()) }
     var customUsername by remember { mutableStateOf("") }
     var customPassword by remember { mutableStateOf("") }
-    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    var showStatusMenu by remember { mutableStateOf(false) }
+    var deskripsi by remember { mutableStateOf("") }
     var showJadwalPickerDialog by remember { mutableStateOf(false) }
     var showCredOptions by remember { mutableStateOf(false) }
     var showConfirmSave by remember { mutableStateOf(false) }
@@ -239,6 +239,12 @@ fun PenggunaFormScreen(
         viewModel.loadFormDependencies(userId)
     }
 
+    LaunchedEffect(state.errorMessage) {
+        if (state.errorMessage != null) {
+            scrollState.animateScrollTo(0)
+        }
+    }
+
     LaunchedEffect(state.selectedUser) {
         if (!initialized && userId > 0 && state.selectedUser != null) {
             val u = state.selectedUser!!
@@ -246,7 +252,7 @@ fun PenggunaFormScreen(
             status = u.status ?: AppConstants.TeacherStatus.ASISTEN
             selectedJadwalIds = u.jadwalIds
             customUsername = u.username
-            dynamicFields = u.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
+            deskripsi = ValidationHelpers.extractDeskripsi(u.dynamicFields)
             initialized = true
         }
     }
@@ -258,9 +264,8 @@ fun PenggunaFormScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = Dimens.Space18)
-                .verticalScroll(rememberScrollState()),
+                .formImeScroll(innerPadding, scrollState)
+                .padding(horizontal = Dimens.Space18),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
@@ -271,57 +276,25 @@ fun PenggunaFormScreen(
 
             ErrorBanner(state.errorMessage)
 
+            val namaError = if (nama.isNotBlank() && !ValidationHelpers.isLettersAndSpacesOnly(nama)) {
+                stringResource(R.string.err_user_name_letters_only)
+            } else null
             FigmaLabeledField(
                 label = stringResource(R.string.label_name),
                 value = nama,
                 onValueChange = { nama = it },
-                placeholder = stringResource(R.string.hint_name)
+                placeholder = stringResource(R.string.hint_name),
+                errorText = namaError
             )
 
-            Column {
-                Text(
-                    stringResource(R.string.label_status),
-                    fontSize = Dimens.TextMd,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PurpleInk,
-                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
-                )
-                ExposedDropdownMenuBox(
-                    expanded = showStatusMenu,
-                    onExpandedChange = { showStatusMenu = !showStatusMenu }
-                ) {
-                    OutlinedTextField(
-                        value = status,
-                        onValueChange = {},
-                        readOnly = true,
-                        placeholder = { Text(stringResource(R.string.hint_select_status), fontSize = Dimens.TextMd, color = MutedText) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showStatusMenu) },
-                        shape = RoundedCornerShape(Dimens.RadiusField),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PurplePrimary,
-                            unfocusedBorderColor = LavenderBorder
-                        ),
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = showStatusMenu,
-                        onDismissRequest = { showStatusMenu = false },
-                        containerColor = WhiteBg
-                    ) {
-                        statusOptions.forEach { st ->
-                            DropdownMenuItem(
-                                text = { Text(st) },
-                                onClick = {
-                                    status = st
-                                    showStatusMenu = false
-                                }
-                            )
-                        }
-                    }
-                }
-            }
+            FigmaDropdownField(
+                label = stringResource(R.string.label_status),
+                selectedText = status,
+                placeholder = stringResource(R.string.hint_select_status),
+                options = statusOptions,
+                optionLabel = { it },
+                onSelect = { status = it }
+            )
 
             val jadwalSummary = state.scheduleOptions
                 .filter { it.id in selectedJadwalIds }
@@ -378,9 +351,13 @@ fun PenggunaFormScreen(
                 }
             }
 
-            CollapsibleDynamicFieldsSection(
-                fields = dynamicFields,
-                onFieldsChange = { dynamicFields = it }
+            val deskripsiErr = if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+                stringResource(R.string.err_deskripsi_length_fmt, AppConstants.Bounds.MAX_DESKRIPSI_LENGTH)
+            } else null
+            FigmaDeskripsiField(
+                value = deskripsi,
+                onValueChange = { deskripsi = it },
+                errorText = deskripsiErr
             )
 
             Spacer(Modifier.height(Dimens.SpaceSm))
@@ -409,7 +386,7 @@ fun PenggunaFormScreen(
                     jadwalIds = selectedJadwalIds,
                     customUsername = customUsername,
                     customPassword = customPassword,
-                    dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                    deskripsi = deskripsi,
                     onCreatedOrUpdated = onNavigateBack
                 )
             },
@@ -538,8 +515,9 @@ fun PenggunaDetailScreen(
                         stringResource(R.string.label_username) to u.username,
                         stringResource(R.string.label_status) to (u.status ?: u.role),
                         stringResource(R.string.label_telegram) to (u.telegramId ?: dashEmpty),
-                        stringResource(R.string.label_jadwal) to jadwalText
-                    ) + (u.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList())
+                        stringResource(R.string.label_jadwal) to jadwalText,
+                        stringResource(R.string.label_deskripsi) to ValidationHelpers.extractDeskripsi(u.dynamicFields)
+                    )
                     FigmaDetailCard(rows = rows)
                     Spacer(Modifier.height(Dimens.Space24))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {

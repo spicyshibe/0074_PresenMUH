@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.*
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.JadwalRepository
@@ -85,11 +86,15 @@ class AsistenViewModel(
         jadwalIds: List<Int>,
         customUsername: String,
         customPassword: String,
-        dynamicFields: Map<String, String>?,
+        deskripsi: String,
         onCreatedOrUpdated: () -> Unit
     ) {
         if (nama.isBlank()) {
             _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_user_name_blank)) }
+            return
+        }
+        if (!ValidationHelpers.isLettersAndSpacesOnly(nama)) {
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_user_name_letters_only)) }
             return
         }
         if (customPassword.isNotBlank() && customPassword.length < AppConstants.Bounds.MIN_PASSWORD_LENGTH) {
@@ -103,15 +108,45 @@ class AsistenViewModel(
             }
             return
         }
+        if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_deskripsi_length_fmt,
+                        AppConstants.Bounds.MAX_DESKRIPSI_LENGTH
+                    )
+                )
+            }
+            return
+        }
+        val cleanName = ValidationHelpers.normalizeName(nama)
+        val selectedSchedules = _uiState.value.scheduleOptions.filter { it.id in jadwalIds }
+        val conflictPair = ValidationHelpers.findSelfAssignedScheduleConflict(selectedSchedules)
+        if (conflictPair != null) {
+            val (first, second) = conflictPair
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_jadwal_conflict_fmt,
+                        cleanName,
+                        second.hari,
+                        second.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                        second.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                        "${first.matakuliah} / ${second.matakuliah}"
+                    )
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val req = UserMutationRequest(
-                nama = nama.trim(),
+                nama = cleanName,
                 status = status.uppercase(),
                 jadwalIds = jadwalIds,
                 username = customUsername.trim().takeIf { it.isNotBlank() },
                 password = customPassword.takeIf { it.isNotBlank() },
-                dynamicFields = dynamicFields
+                dynamicFields = ValidationHelpers.buildDeskripsiDynamicFields(deskripsi)
             )
             if (userId > 0) {
                 when (val res = userRepository.updateUser(userId, req)) {
