@@ -219,25 +219,31 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun attendanceDateValidationRejectsUnreasonableAndFutureDates() {
+    fun attendanceDateValidationEnforcesOneYearBeforeAndAfterWindow() {
         val today = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 30, 9, 0, 0) }
-        assertEquals("2025-12-30" to "2026-12-30", PeriodDefaults.attendanceDateBoundsIso(today))
+        assertEquals("2025-12-30" to "2027-12-30", PeriodDefaults.attendanceDateBoundsIso(today))
 
         assertFalse(PeriodDefaults.isAttendanceDateReasonable("1978-05-10", today))
         assertFalse(PeriodDefaults.isAttendanceDateReasonable("10/05/1978", today))
         assertFalse(PeriodDefaults.isAttendanceDateReasonable("2025-12-29", today))
-        assertFalse(PeriodDefaults.isAttendanceDateReasonable("2026-12-31", today))
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("2027-12-31", today))
         assertFalse(PeriodDefaults.isAttendanceDateReasonable("2099-01-01", today))
         assertFalse(PeriodDefaults.isAttendanceDateReasonable("2026-02-30", today))
 
         assertTrue(PeriodDefaults.isAttendanceDateReasonable("2025-12-30", today))
         assertTrue(PeriodDefaults.isAttendanceDateReasonable("2026-10-05", today))
         assertTrue(PeriodDefaults.isAttendanceDateReasonable("2026-12-30", today))
-        assertTrue(PeriodDefaults.isAttendanceDateReasonable("30/12/2026", today))
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("2027-06-15", today))
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("2027-12-30", today))
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("30/12/2027", today))
 
-        val (initialCal, minMillis, maxMillis) = PeriodDefaults.attendancePickerInit("1978-05-10", today)
-        assertTrue(initialCal.timeInMillis in minMillis..maxMillis)
-        assertEquals(2026, initialCal.get(Calendar.YEAR))
+        val (pastClamped, minMillis, maxMillis) = PeriodDefaults.attendancePickerInit("1978-05-10", today)
+        assertTrue(pastClamped.timeInMillis in minMillis..maxMillis)
+        assertEquals(2026, pastClamped.get(Calendar.YEAR))
+
+        val (futureClamped, _, _) = PeriodDefaults.attendancePickerInit("2099-01-01", today)
+        assertTrue(futureClamped.timeInMillis in minMillis..maxMillis)
+        assertEquals(2026, futureClamped.get(Calendar.YEAR))
     }
 
     @Test
