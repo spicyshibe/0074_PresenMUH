@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.JadwalRequest
 import com.example.presenmuh.data.model.MatakuliahDto
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 data class JadwalUiState(
     val isLoading: Boolean = false,
     val jadwalList: List<JadwalDto> = emptyList(),
+    val allSchedules: List<JadwalDto> = emptyList(),
     val selectedJadwal: JadwalDto? = null,
     val matakuliahOptions: List<MatakuliahDto> = emptyList(),
     val instrukturOptions: List<UserDto> = emptyList(),
@@ -81,6 +83,10 @@ class JadwalViewModel(
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(errorMessage = uRes.message) }
             }
+            when (val sRes = jadwalRepository.listJadwal()) {
+                is ApiResult.Success -> _uiState.update { it.copy(allSchedules = sRes.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(errorMessage = it.errorMessage ?: sRes.message) }
+            }
             if (jadwalId > 0) {
                 when (val jRes = jadwalRepository.getJadwal(jadwalId)) {
                     is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, selectedJadwal = jRes.data) }
@@ -102,10 +108,12 @@ class JadwalViewModel(
         kelas: String,
         idInstruktur: Int?,
         asistenIds: List<Int>,
-        dynamicFields: Map<String, String>?,
+        deskripsi: String,
         onSaved: () -> Unit
     ) {
-        if (idMatakuliah == null || idMatakuliah <= 0 || hari.isBlank() || jamMasuk.isBlank() || jamKeluar.isBlank() || ruangan.isBlank()) {
+        if (idMatakuliah == null || idMatakuliah <= 0 || hari.isBlank() ||
+            jamMasuk.isBlank() || jamKeluar.isBlank() || ruangan.isBlank() || kelas.isBlank()
+        ) {
             _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_jadwal_required)) }
             return
         }
@@ -115,18 +123,67 @@ class JadwalViewModel(
             _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_jadwal_time_order)) }
             return
         }
+        if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_deskripsi_length_fmt,
+                        AppConstants.Bounds.MAX_DESKRIPSI_LENGTH
+                    )
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val existingSchedules = when (val sRes = jadwalRepository.listJadwal()) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(allSchedules = sRes.data) }
+                    sRes.data
+                }
+                is ApiResult.Error -> _uiState.value.allSchedules.ifEmpty { _uiState.value.jadwalList }
+            }
+            val selectedTeacherIds = buildSet {
+                idInstruktur?.let(::add)
+                addAll(asistenIds)
+            }
+            val teacherNameById = (_uiState.value.instrukturOptions + _uiState.value.asistenOptions)
+                .associate { it.id to it.nama }
+            val conflict = ValidationHelpers.findTeacherScheduleConflict(
+                editingJadwalId = jadwalId,
+                hari = hari,
+                jamMasuk = cleanMasuk,
+                jamKeluar = cleanKeluar,
+                selectedTeacherIds = selectedTeacherIds,
+                teacherNameById = teacherNameById,
+                existingSchedules = existingSchedules
+            )
+            if (conflict != null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = UiText.StringResource(
+                            R.string.err_jadwal_conflict_fmt,
+                            conflict.teacherName,
+                            conflict.hari,
+                            conflict.jamMasuk,
+                            conflict.jamKeluar,
+                            conflict.matakuliah
+                        )
+                    )
+                }
+                return@launch
+            }
             val req = JadwalRequest(
                 idMatakuliah = idMatakuliah,
                 hari = hari.trim(),
                 jamMasuk = cleanMasuk,
                 jamKeluar = cleanKeluar,
-                kelas = kelas.trim().takeIf { it.isNotBlank() },
+                kelas = kelas.trim(),
                 ruangan = ruangan.trim(),
                 idInstruktur = idInstruktur,
                 asistenIds = asistenIds,
-                dynamicFields = dynamicFields
+                dynamicFields = ValidationHelpers.buildDeskripsiDynamicFields(deskripsi)
             )
             val res = if (jadwalId > 0) {
                 jadwalRepository.updateJadwal(jadwalId, req)

@@ -29,6 +29,7 @@ import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
@@ -223,7 +224,6 @@ fun ManageJadwalScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JadwalFormScreen(
     jadwalId: Int,
@@ -233,7 +233,10 @@ fun JadwalFormScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
-    val hariOptions = stringArrayResource(R.array.hari_options)
+    val hariOptions = stringArrayResource(R.array.hari_options).toList()
+    val ruanganOptions = stringArrayResource(R.array.ruangan_options).toList()
+    val kelasOptions = stringArrayResource(R.array.kelas_options).toList()
+    val scrollState = rememberScrollState()
 
     var hari by remember(jadwalId) { mutableStateOf(hariOptions.firstOrNull().orEmpty()) }
     var selectedMkId by remember { mutableStateOf<Int?>(null) }
@@ -243,11 +246,8 @@ fun JadwalFormScreen(
     var kelas by remember { mutableStateOf("") }
     var selectedInstrukturId by remember { mutableStateOf<Int?>(null) }
     var selectedAsistenIds by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var deskripsi by remember { mutableStateOf("") }
 
-    var showHariMenu by remember { mutableStateOf(false) }
-    var showMkMenu by remember { mutableStateOf(false) }
-    var showInstrukturMenu by remember { mutableStateOf(false) }
     var showAsistenDialog by remember { mutableStateOf(false) }
     var showConfirmSave by remember { mutableStateOf(false) }
     var initialized by remember(jadwalId) { mutableStateOf(false) }
@@ -255,6 +255,12 @@ fun JadwalFormScreen(
     LaunchedEffect(jadwalId) {
         viewModel.clearMessages()
         viewModel.loadFormDependencies(jadwalId)
+    }
+
+    LaunchedEffect(state.errorMessage) {
+        if (state.errorMessage != null) {
+            scrollState.animateScrollTo(0)
+        }
     }
 
     LaunchedEffect(state.selectedJadwal) {
@@ -268,7 +274,7 @@ fun JadwalFormScreen(
             kelas = j.kelas ?: ""
             selectedInstrukturId = j.idInstruktur
             selectedAsistenIds = j.asistenIds
-            dynamicFields = j.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
+            deskripsi = ValidationHelpers.extractDeskripsi(j.dynamicFields)
             initialized = true
         }
     }
@@ -296,9 +302,8 @@ fun JadwalFormScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = Dimens.Space18)
-                .verticalScroll(rememberScrollState()),
+                .formImeScroll(innerPadding, scrollState)
+                .padding(horizontal = Dimens.Space18),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
@@ -309,66 +314,28 @@ fun JadwalFormScreen(
 
             ErrorBanner(state.errorMessage)
 
-            // Hari
-            Column {
-                Text(
-                    stringResource(R.string.col_hari),
-                    fontSize = Dimens.TextMd,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PurpleInk,
-                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
-                )
-                ExposedDropdownMenuBox(expanded = showHariMenu, onExpandedChange = { showHariMenu = !showHariMenu }) {
-                    OutlinedTextField(
-                        value = hari,
-                        onValueChange = {},
-                        readOnly = true,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showHariMenu) },
-                        shape = RoundedCornerShape(Dimens.RadiusField),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(expanded = showHariMenu, onDismissRequest = { showHariMenu = false }, containerColor = WhiteBg) {
-                        hariOptions.forEach { d ->
-                            DropdownMenuItem(text = { Text(d) }, onClick = { hari = d; showHariMenu = false })
-                        }
-                    }
-                }
-            }
+            FigmaDropdownField(
+                label = stringResource(R.string.col_hari),
+                selectedText = hari,
+                placeholder = "",
+                options = hariOptions,
+                optionLabel = { it },
+                onSelect = { hari = it }
+            )
 
-            // Mata Kuliah
             val mkLabel = state.matakuliahOptions.find { it.id == selectedMkId }?.let {
                 stringResource(R.string.mk_short_fmt, it.namaMatakuliah, it.semester)
             } ?: ""
-            Column {
-                Text(
-                    stringResource(R.string.col_mata_kuliah),
-                    fontSize = Dimens.TextMd,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PurpleInk,
-                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
-                )
-                ExposedDropdownMenuBox(expanded = showMkMenu, onExpandedChange = { showMkMenu = !showMkMenu }) {
-                    OutlinedTextField(
-                        value = mkLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        placeholder = { Text(stringResource(R.string.hint_select_matakuliah), fontSize = Dimens.TextMd, color = MutedText) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMkMenu) },
-                        shape = RoundedCornerShape(Dimens.RadiusField),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(expanded = showMkMenu, onDismissRequest = { showMkMenu = false }, containerColor = WhiteBg) {
-                        state.matakuliahOptions.forEach { mk ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.mk_full_fmt, mk.namaMatakuliah, mk.semester, mk.tahunAjaran)) },
-                                onClick = { selectedMkId = mk.id; showMkMenu = false }
-                            )
-                        }
-                    }
-                }
-            }
+            FigmaDropdownField(
+                label = stringResource(R.string.col_mata_kuliah),
+                selectedText = mkLabel,
+                placeholder = stringResource(R.string.hint_select_matakuliah),
+                options = state.matakuliahOptions,
+                optionLabel = { mk ->
+                    context.getString(R.string.mk_full_fmt, mk.namaMatakuliah, mk.semester, mk.tahunAjaran)
+                },
+                onSelect = { selectedMkId = it.id }
+            )
 
             // Side-by-side Jam masuk & Jam keluar matching Figma 21_admin_form_jadwal
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
@@ -398,52 +365,33 @@ fun JadwalFormScreen(
                 )
             }
 
-            FigmaLabeledField(
+            FigmaDropdownField(
                 label = stringResource(R.string.col_ruangan),
-                value = ruangan,
-                onValueChange = { ruangan = it },
-                placeholder = stringResource(R.string.hint_ruangan)
+                selectedText = ruangan,
+                placeholder = stringResource(R.string.hint_select_ruangan),
+                options = ruanganOptions,
+                optionLabel = { it },
+                onSelect = { ruangan = it }
             )
 
-            // Resolved OI-02: optional Kls field matching table column
-            FigmaLabeledField(
-                label = stringResource(R.string.label_kelas_optional),
-                value = kelas,
-                onValueChange = { kelas = it },
-                placeholder = stringResource(R.string.hint_kelas)
+            FigmaDropdownField(
+                label = stringResource(R.string.col_kelas),
+                selectedText = kelas,
+                placeholder = stringResource(R.string.hint_select_kelas),
+                options = kelasOptions,
+                optionLabel = { it },
+                onSelect = { kelas = it }
             )
 
-            // Nama Instruktur
             val instLabel = state.instrukturOptions.find { it.id == selectedInstrukturId }?.nama ?: ""
-            Column {
-                Text(
-                    stringResource(R.string.label_nama_instruktur),
-                    fontSize = Dimens.TextMd,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PurpleInk,
-                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
-                )
-                ExposedDropdownMenuBox(expanded = showInstrukturMenu, onExpandedChange = { showInstrukturMenu = !showInstrukturMenu }) {
-                    OutlinedTextField(
-                        value = instLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        placeholder = { Text(stringResource(R.string.hint_select_instruktur), fontSize = Dimens.TextMd, color = MutedText) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showInstrukturMenu) },
-                        shape = RoundedCornerShape(Dimens.RadiusField),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(expanded = showInstrukturMenu, onDismissRequest = { showInstrukturMenu = false }, containerColor = WhiteBg) {
-                        state.instrukturOptions.forEach { u ->
-                            DropdownMenuItem(
-                                text = { Text(u.nama) },
-                                onClick = { selectedInstrukturId = u.id; showInstrukturMenu = false }
-                            )
-                        }
-                    }
-                }
-            }
+            FigmaDropdownField(
+                label = stringResource(R.string.label_nama_instruktur),
+                selectedText = instLabel,
+                placeholder = stringResource(R.string.hint_select_instruktur),
+                options = state.instrukturOptions,
+                optionLabel = { it.nama },
+                onSelect = { selectedInstrukturId = it.id }
+            )
 
             // Nama Asisten (multi-select)
             val asistenLabel = state.asistenOptions
@@ -459,9 +407,13 @@ fun JadwalFormScreen(
                 onClickReadOnly = { showAsistenDialog = true }
             )
 
-            CollapsibleDynamicFieldsSection(
-                fields = dynamicFields,
-                onFieldsChange = { dynamicFields = it }
+            val deskripsiErr = if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+                stringResource(R.string.err_deskripsi_length_fmt, AppConstants.Bounds.MAX_DESKRIPSI_LENGTH)
+            } else null
+            FigmaDeskripsiField(
+                value = deskripsi,
+                onValueChange = { deskripsi = it },
+                errorText = deskripsiErr
             )
 
             Spacer(Modifier.height(Dimens.SpaceSm))
@@ -493,7 +445,7 @@ fun JadwalFormScreen(
                     kelas = kelas,
                     idInstruktur = selectedInstrukturId,
                     asistenIds = selectedAsistenIds,
-                    dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                    deskripsi = deskripsi,
                     onSaved = onNavigateBack
                 )
             },
@@ -603,7 +555,7 @@ fun JadwalDetailScreen(
                         if (!j.kelas.isNullOrBlank()) add(stringResource(R.string.col_kelas) to j.kelas)
                         add(stringResource(R.string.label_nama_instruktur) to (j.namaInstruktur ?: dashEmpty))
                         add(stringResource(R.string.label_nama_asisten) to j.namaAsisten.ifBlank { dashEmpty })
-                        j.dynamicFields?.forEach { (k, v) -> add(k to v) }
+                        add(stringResource(R.string.label_deskripsi) to ValidationHelpers.extractDeskripsi(j.dynamicFields))
                     }
                     FigmaDetailCard(rows = rows)
                     Spacer(Modifier.height(Dimens.Space24))
