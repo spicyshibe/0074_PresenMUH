@@ -151,12 +151,23 @@ object AppConstants {
         const val PART_DYNAMIC_FIELDS = "dynamic_fields"
     }
 
+    object DynamicKeys {
+        const val DESKRIPSI = "Deskripsi"
+    }
+
     object Bounds {
         const val MIN_PASSWORD_LENGTH = 6
         const val MIN_SEMESTER = 1
-        const val MAX_SEMESTER = 14
+        const val MAX_SEMESTER = 8
+        const val DEFAULT_SEMESTER = 1
         const val MIN_SKS = 1
         const val MAX_SKS = 6
+        const val DEFAULT_SKS = 2
+        const val MIN_ACADEMIC_YEAR = 2000
+        const val MAX_ACADEMIC_YEAR = 2199
+        const val YEAR_DIGITS_LEN = 4
+        const val MAX_TARIF_DIGITS = 12
+        const val MAX_DESKRIPSI_LENGTH = 900
         const val MAX_DYNAMIC_FIELDS = 5
         const val DEFAULT_PAGE_SIZE = 100
         const val MAX_PAGES = 50
@@ -172,11 +183,17 @@ object AppConstants {
 
     object Format {
         val TIME_REGEX = Regex("^\\d{2}:\\d{2}$")
+        val MULTI_SPACE_REGEX = Regex(" +")
         const val TIME_FORMAT = "%02d:%02d"
         const val YEAR_MONTH_FORMAT = "%04d-%02d"
         const val ISO_DATE_FORMAT = "%04d-%02d-%02d"
         const val ACADEMIC_YEAR_FORMAT = "%d/%d"
+        const val ACADEMIC_YEAR_SEPARATOR = "/"
         const val DECIMAL_ZERO_SUFFIX = ",00"
+        const val THOUSAND_SEPARATOR = '.'
+        const val DECIMAL_COMMA = ','
+        const val DIGIT_ZERO_CHAR = '0'
+        const val SPACE_CHAR = ' '
         const val EMPTY_DASH = "—"
         const val SHORT_DASH = "-"
         const val DATE_SEPARATOR = "-"

@@ -85,6 +85,23 @@
         <item>ASISTEN</item>
     </string-array>
 
+    <string-array name="kelas_options">
+        <item>A</item>
+        <item>B</item>
+        <item>C</item>
+        <item>D</item>
+        <item>E</item>
+    </string-array>
+
+    <string-array name="ruangan_options">
+        <item>F6.001</item>
+        <item>F6.002</item>
+        <item>F6.003</item>
+        <item>F4.001</item>
+        <item>F4.002</item>
+        <item>F4.003</item>
+    </string-array>
+
     <string-array name="month_short_names">
         <item>Jan</item>
         <item>Feb</item>
@@ -136,6 +153,10 @@
     <string name="label_attr_key">Atribut</string>
     <string name="label_attr_value">Nilai</string>
     <string name="cd_delete_field">Hapus field</string>
+    <string name="label_deskripsi">Deskripsi</string>
+    <string name="hint_deskripsi">Masukkan deskripsi (opsional)</string>
+    <string name="cd_decrement_fmt">Kurangi %1$s</string>
+    <string name="cd_increment_fmt">Tambah %1$s</string>
     <string name="dialog_export_title_default">Ekspor Laporan</string>
     <string name="dialog_export_desc">Pilih format berkas laporan yang akan disimpan ke penyimpanan lokal:</string>
     <string name="btn_export_pdf">Ekspor sebagai PDF (.pdf)</string>
@@ -231,6 +252,9 @@
     <string name="hint_nama_matakuliah">Masukkan nama matakuliah</string>
     <string name="hint_smt_fmt">Masukkan semester (%1$d-%2$d)</string>
     <string name="label_tahun_ajaran">Tahun Ajaran</string>
+    <string name="label_tahun_awal">Tahun Awal</string>
+    <string name="label_tahun_akhir">Tahun Akhir</string>
+    <string name="hint_tahun_example_fmt">Contoh: %1$s</string>
     <string name="hint_sks_fmt">Masukkan jumlah SKS (%1$d-%2$d)</string>
     <string name="dialog_save_matakuliah_msg">Anda yakin untuk menyimpan data Matakuliah ini?</string>
 
@@ -244,7 +268,9 @@
     <string name="mk_short_fmt">%1$s (SMT %2$d)</string>
     <string name="mk_full_fmt">%1$s (SMT %2$d / %3$s)</string>
     <string name="hint_ruangan">Contoh: Lab Komputer 1</string>
+    <string name="hint_select_ruangan">Pilih ruangan</string>
     <string name="label_kelas_optional">Kelas (Opsional)</string>
+    <string name="hint_select_kelas">Pilih kelas</string>
     <string name="hint_kelas">Contoh: TI-A</string>
     <string name="label_nama_instruktur">Nama Instruktur</string>
     <string name="hint_select_instruktur">Pilih instruktur</string>
@@ -304,6 +330,8 @@
     <string name="err_dashboard_admin">Gagal memuat Dashboard Admin.</string>
     <string name="err_tarif_save">Gagal menyimpan tarif gaji.</string>
     <string name="err_tarif_invalid_fmt">Nominal gaji %1$s tidak valid.</string>
+    <string name="err_tarif_asisten_exceeds_fmt">Gaji satuan Asisten (%1$s) tidak boleh lebih besar dari gaji Instruktur (%2$s).</string>
+    <string name="err_tarif_instruktur_below_asisten_fmt">Gaji satuan Instruktur (%1$s) tidak boleh lebih kecil dari gaji Asisten (%2$s).</string>
     <string name="msg_tarif_saved_fmt">Tarif Gaji %1$s berhasil disimpan.</string>
     <string name="err_profile_not_found">Data profil tidak ditemukan.</string>
     <string name="err_profile_unavailable">Profil pengguna tidak tersedia.</string>
@@ -316,6 +344,7 @@
     <string name="err_user_update">Gagal memperbarui pengguna.</string>
     <string name="msg_users_imported_fmt">%1$d pengguna berhasil diimpor.</string>
     <string name="err_user_name_blank">Nama pengguna wajib diisi.</string>
+    <string name="err_user_name_letters_only">Nama pengguna hanya boleh berisi huruf dan spasi (tanpa angka atau simbol).</string>
     <string name="err_user_password_min_fmt">Password opsional minimal %1$d karakter.</string>
     <string name="msg_user_updated">Pengguna berhasil diperbarui.</string>
     <string name="msg_user_created_fmt">Akun %1$s berhasil dibuat.</string>
@@ -324,6 +353,8 @@
     <string name="err_matakuliah_create">Gagal menambah matakuliah.</string>
     <string name="err_matakuliah_update">Gagal memperbarui matakuliah.</string>
     <string name="msg_matakuliah_imported_fmt">%1$d matakuliah berhasil diimpor.</string>
+    <string name="err_matakuliah_name_letters_only">Nama matakuliah hanya boleh berisi huruf dan spasi (tanpa angka atau simbol).</string>
+    <string name="err_matakuliah_tahun_invalid">Tahun ajaran harus berupa tahun 4 digit yang valid dengan Tahun Akhir lebih besar dari Tahun Awal.</string>
     <string name="err_matakuliah_validation_fmt">Matakuliah &amp; Tahun Ajaran wajib diisi, SMT (%1$d..%2$d), SKS (%3$d..%4$d).</string>
     <string name="msg_matakuliah_saved">Data matakuliah disimpan.</string>
     <string name="msg_matakuliah_deleted">Matakuliah dihapus.</string>
@@ -331,8 +362,10 @@
     <string name="err_jadwal_create">Gagal menambahkan jadwal.</string>
     <string name="err_jadwal_update">Gagal memperbarui jadwal.</string>
     <string name="msg_jadwal_imported_fmt">%1$d jadwal berhasil diimpor.</string>
-    <string name="err_jadwal_required">Hari, Mata Kuliah, Jam masuk, Jam keluar, dan Ruangan wajib diisi.</string>
+    <string name="err_jadwal_required">Hari, Mata Kuliah, Jam masuk, Jam keluar, Ruangan, dan Kelas wajib diisi.</string>
     <string name="err_jadwal_time_order">Jam keluar harus lebih besar dari Jam masuk.</string>
+    <string name="err_jadwal_conflict_fmt">%1$s sudah memiliki jadwal pada hari %2$s pukul %3$s-%4$s (%5$s).</string>
+    <string name="err_deskripsi_length_fmt">Deskripsi maksimal %1$d karakter.</string>
     <string name="msg_jadwal_saved">Jadwal mengajar berhasil disimpan.</string>
     <string name="msg_jadwal_deleted">Jadwal berhasil dihapus.</string>
     <string name="err_presensi_not_found">Data presensi tidak ditemukan.</string>

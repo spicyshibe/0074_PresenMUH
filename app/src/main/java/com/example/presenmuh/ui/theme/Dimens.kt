@@ -61,6 +61,8 @@ object Dimens {
     val IconLogoUmy: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_logo_umy)
     val IconLogoApp: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_logo_app)
     val SizeBackBtn: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_back_btn)
+    val SizeStepperBtn: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_stepper_btn)
+    val WidthStepperValue: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.width_stepper_value)
     val SizeBtnHeight: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_btn_height)
     val SizeBrandBox: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_brand_box)
     val SizeTarifLabelWidth: Dp @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_tarif_label_width)

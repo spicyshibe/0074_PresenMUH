@@ -45,6 +45,8 @@
     <dimen name="icon_logo_umy">28dp</dimen>
     <dimen name="icon_logo_app">34dp</dimen>
     <dimen name="size_back_btn">36dp</dimen>
+    <dimen name="size_stepper_btn">40dp</dimen>
+    <dimen name="width_stepper_value">48dp</dimen>
     <dimen name="size_btn_height">48dp</dimen>
     <dimen name="size_brand_box">64dp</dimen>
     <dimen name="size_tarif_label_width">84dp</dimen>
