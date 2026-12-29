@@ -13,20 +13,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.DashboardViewModel
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
-import java.util.Locale
 
 private fun formatNominalDecimal(nominal: Long): String {
-    val fmt = NumberFormat.getNumberInstance(Locale.Builder().setLanguage("id").setRegion("ID").build())
-    return "${fmt.format(nominal)},00"
+    val fmt = NumberFormat.getNumberInstance(AppConstants.Format.LOCALE_INDONESIA)
+    return "${fmt.format(nominal)}${AppConstants.Format.DECIMAL_ZERO_SUFFIX}"
 }
 
 @Composable
@@ -59,32 +60,32 @@ fun AdminDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = Dimens.SpaceLg)
                 .verticalScroll(rememberScrollState())
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = Dimens.SpaceMd),
                 horizontalArrangement = Arrangement.End
             ) {
                 FigmaLogoutPillButton(onClick = { showLogoutDialog = true })
             }
 
-            FigmaScreenHeader(title = "Presensi Kehadiran Instruktur/Asdos")
+            FigmaScreenHeader(title = stringResource(R.string.title_admin_attendance_monitor))
 
             ErrorBanner(state.errorMessage)
             SuccessBanner(state.successMessage)
             if (state.successMessage != null) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Dimens.Space10))
             }
 
             if (state.isLoading && state.attendanceSummary.isEmpty()) {
                 LoadingBox()
             } else {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     color = WhiteBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -93,28 +94,28 @@ fun AdminDashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(LavenderSurface)
-                                .padding(vertical = 10.dp, horizontal = 10.dp)
+                                .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                         ) {
-                            Text("Nama", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.28f))
-                            Text("MK", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.32f))
-                            Text("Kelas", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.18f))
-                            Text("Total Kehadiran", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.22f))
+                            Text(stringResource(R.string.col_nama), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.28f))
+                            Text(stringResource(R.string.col_mk_short), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.32f))
+                            Text(stringResource(R.string.col_kelas), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.18f))
+                            Text(stringResource(R.string.col_total_kehadiran), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.22f))
                         }
                         HorizontalDivider(color = SubtleDivider)
                         if (state.attendanceSummary.isEmpty()) {
-                            EmptyStateView("Belum ada data penugasan pengajar.")
+                            EmptyStateView(stringResource(R.string.admin_summary_empty))
                         } else {
                             state.attendanceSummary.forEachIndexed { idx, row ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 10.dp, horizontal = 10.dp),
+                                        .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(row.nama, fontSize = 12.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.28f))
-                                    Text(row.matakuliah, fontSize = 12.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
-                                    Text(row.kelas, fontSize = 12.sp, color = MutedText, modifier = Modifier.weight(0.18f))
-                                    Text("${row.totalKehadiran}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.weight(0.22f))
+                                    Text(row.nama, fontSize = Dimens.TextSm, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.28f))
+                                    Text(row.matakuliah, fontSize = Dimens.TextSm, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
+                                    Text(row.kelas, fontSize = Dimens.TextSm, color = MutedText, modifier = Modifier.weight(0.18f))
+                                    Text("${row.totalKehadiran}", fontSize = Dimens.TextSm, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.weight(0.22f))
                                 }
                                 if (idx < state.attendanceSummary.lastIndex) {
                                     HorizontalDivider(color = SubtleDivider)
@@ -125,50 +126,53 @@ fun AdminDashboardScreen(
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Dimens.Space24))
             Text(
-                text = "Penentuan Gaji",
-                fontSize = 20.sp,
+                text = stringResource(R.string.section_penentuan_gaji),
+                fontSize = Dimens.TextSection,
                 fontWeight = FontWeight.Bold,
                 color = PurpleInk,
-                modifier = Modifier.padding(bottom = 14.dp)
+                modifier = Modifier.padding(bottom = Dimens.Space14)
             )
 
             TarifInputRow(
-                label = "Instruktur",
+                label = stringResource(R.string.label_instruktur),
                 value = instrukturInput,
                 onValueChange = {
                     instrukturInput = it
                     dashboardViewModel.clearMessages()
                 },
-                onSaveClick = { confirmTarifStatus = "INSTRUKTUR" }
+                onSaveClick = { confirmTarifStatus = AppConstants.TeacherStatus.INSTRUKTUR }
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Dimens.Space12))
             TarifInputRow(
-                label = "Asisten",
+                label = stringResource(R.string.label_asisten),
                 value = asistenInput,
                 onValueChange = {
                     asistenInput = it
                     dashboardViewModel.clearMessages()
                 },
-                onSaveClick = { confirmTarifStatus = "ASISTEN" }
+                onSaveClick = { confirmTarifStatus = AppConstants.TeacherStatus.ASISTEN }
             )
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(Dimens.Space28))
         }
     }
 
     confirmTarifStatus?.let { status ->
-        val label = if (status == "INSTRUKTUR") "Gaji Instruktur" else "Gaji Asisten"
-        val rawText = if (status == "INSTRUKTUR") instrukturInput else asistenInput
+        val isInstruktur = status == AppConstants.TeacherStatus.INSTRUKTUR
+        val label = stringResource(if (isInstruktur) R.string.label_tarif_instruktur else R.string.label_tarif_asisten)
+        val rawText = if (isInstruktur) instrukturInput else asistenInput
+        val symbols = remember { DecimalFormatSymbols.getInstance(AppConstants.Format.LOCALE_INDONESIA) }
         FigmaConfirmDialog(
-            title = "Konfirmasi",
-            message = "Anda yakin untuk menyimpan $label?",
-            confirmText = "Simpan",
+            title = stringResource(R.string.confirm_title),
+            message = stringResource(R.string.dialog_save_tarif_msg_fmt, label),
+            confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 confirmTarifStatus = null
-                val withoutDecimals = rawText.substringBefore(",").replace(".", "").trim()
-                dashboardViewModel.updateTarif(status, withoutDecimals)
+                val integerPart = rawText.substringBefore(symbols.decimalSeparator)
+                    .filter { it.isDigit() }
+                dashboardViewModel.updateTarif(status, integerPart)
             },
             onDismiss = { confirmTarifStatus = null }
         )
@@ -176,9 +180,9 @@ fun AdminDashboardScreen(
 
     if (showLogoutDialog) {
         FigmaConfirmDialog(
-            title = "Konfirmasi Log Out",
-            message = "Anda yakin untuk keluar dari akun?",
-            confirmText = "Log Out",
+            title = stringResource(R.string.dialog_logout_title),
+            message = stringResource(R.string.dialog_logout_msg),
+            confirmText = stringResource(R.string.action_logout),
             isDestructive = true,
             onConfirm = {
                 showLogoutDialog = false
@@ -199,21 +203,21 @@ private fun TarifInputRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space12)
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = Dimens.TextBase,
             fontWeight = FontWeight.Medium,
             color = PurpleInk,
-            modifier = Modifier.width(84.dp)
+            modifier = Modifier.width(Dimens.SizeTarifLabelWidth)
         )
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(Dimens.RadiusField),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PurplePrimary,
                 unfocusedBorderColor = LavenderBorder
@@ -223,13 +227,13 @@ private fun TarifInputRow(
         Surface(
             onClick = onSaveClick,
             color = PurplePrimary,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.size(48.dp)
+            shape = RoundedCornerShape(Dimens.RadiusMd),
+            modifier = Modifier.size(Dimens.SizeBtnHeight)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Filled.Check,
-                    contentDescription = "Simpan $label",
+                    contentDescription = stringResource(R.string.cd_save_tarif_fmt, label),
                     tint = WhiteBg
                 )
             }

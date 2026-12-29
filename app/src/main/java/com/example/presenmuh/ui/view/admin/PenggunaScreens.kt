@@ -19,10 +19,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.ui.common.UiText
@@ -46,7 +48,12 @@ fun ManagePenggunaScreen(
 
     val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            ContentUriHelper.readUriBytes(context, uri, "pengguna.csv", "text/csv")
+            ContentUriHelper.readUriBytes(
+                context,
+                uri,
+                AppConstants.Export.CSV_DEFAULT_PENGGUNA,
+                AppConstants.Network.CSV_PICKER_MIME
+            )
                 .onSuccess {
                     pickedCsv = it
                     csvLocalError = null
@@ -71,28 +78,28 @@ fun ManagePenggunaScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = Dimens.SpaceLg)
                     .verticalScroll(rememberScrollState())
             ) {
-                FigmaScreenHeader(title = "Manage Pengguna")
+                FigmaScreenHeader(title = stringResource(R.string.title_manage_pengguna))
                 CompactSearchField(
                     query = state.searchQuery,
                     onQueryChange = { viewModel.updateSearch(it) },
-                    placeholder = "Cari nama, status, username..."
+                    placeholder = stringResource(R.string.pengguna_search_hint)
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Dimens.Space12))
                 ErrorBanner(csvLocalError ?: state.errorMessage)
                 SuccessBanner(state.successMessage)
                 if (state.successMessage != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Dimens.SpaceMd))
                 }
 
                 if (state.isLoading && state.users.isEmpty()) {
                     LoadingBox()
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, LavenderBorder),
+                        shape = RoundedCornerShape(Dimens.RadiusCard),
+                        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                         color = WhiteBg,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -101,25 +108,25 @@ fun ManagePenggunaScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(LavenderSurface)
-                                    .padding(vertical = 10.dp, horizontal = 10.dp)
+                                    .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                             ) {
-                                Text("Nama", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.34f))
-                                Text("Status", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.24f))
-                                Text("Action", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.42f))
+                                Text(stringResource(R.string.col_nama), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.34f))
+                                Text(stringResource(R.string.col_status), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.24f))
+                                Text(stringResource(R.string.col_action), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.42f))
                             }
                             HorizontalDivider(color = SubtleDivider)
                             if (state.users.isEmpty()) {
-                                EmptyStateView("Belum ada data pengguna.")
+                                EmptyStateView(stringResource(R.string.pengguna_empty))
                             } else {
                                 state.users.forEachIndexed { idx, user ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 8.dp, horizontal = 10.dp),
+                                            .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.Space10),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(user.nama, fontSize = 12.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.34f))
-                                        Text(user.status ?: "ASISTEN", fontSize = 11.sp, color = PurpleHeaderInk, fontWeight = FontWeight.Medium, modifier = Modifier.weight(0.24f))
+                                        Text(user.nama, fontSize = Dimens.TextSm, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.34f))
+                                        Text(user.status ?: AppConstants.TeacherStatus.ASISTEN, fontSize = Dimens.TextXs, color = PurpleHeaderInk, fontWeight = FontWeight.Medium, modifier = Modifier.weight(0.24f))
                                         Box(modifier = Modifier.weight(0.42f)) {
                                             FigmaTableActionGroup(
                                                 onEdit = { onNavigateForm(user.id) },
@@ -136,18 +143,18 @@ fun ManagePenggunaScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(92.dp))
+                Spacer(Modifier.height(Dimens.SpaceDoubleFabBottom))
             }
 
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(Dimens.SpaceLg),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space10),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FigmaPrimaryPillButton(
-                    text = "Upload CSV",
+                    text = stringResource(R.string.action_upload_csv),
                     onClick = {
                         pickedCsv = null
                         showCsvDialog = true
@@ -157,9 +164,9 @@ fun ManagePenggunaScreen(
                     onClick = { onNavigateForm(0) },
                     containerColor = PurplePrimary,
                     contentColor = WhiteBg,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(Dimens.RadiusLg)
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Tambah Pengguna")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_pengguna))
                 }
             }
         }
@@ -167,9 +174,9 @@ fun ManagePenggunaScreen(
 
     deleteUserId?.let { uid ->
         FigmaConfirmDialog(
-            title = "Konfirmasi Hapus",
-            message = "Anda yakin untuk Menghapus Pengguna ini?",
-            confirmText = "Hapus",
+            title = stringResource(R.string.dialog_delete_title),
+            message = stringResource(R.string.dialog_delete_pengguna_msg),
+            confirmText = stringResource(R.string.action_hapus),
             isDestructive = false,
             onConfirm = {
                 deleteUserId = null
@@ -181,10 +188,10 @@ fun ManagePenggunaScreen(
 
     if (showCsvDialog) {
         FigmaCsvUploadDialog(
-            fieldLabel = "Data Pengguna :",
+            fieldLabel = stringResource(R.string.csv_field_pengguna),
             selectedFileName = pickedCsv?.fileName,
             isLoading = state.isLoading,
-            onPickFile = { csvPicker.launch(arrayOf("text/*", "text/csv", "application/vnd.ms-excel")) },
+            onPickFile = { csvPicker.launch(AppConstants.Network.CSV_PICKER_MIMES) },
             onUpload = {
                 pickedCsv?.let {
                     showCsvDialog = false
@@ -211,10 +218,12 @@ fun PenggunaFormScreen(
     onSelectBottomTab: (AdminNavTab) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val statusOptions = stringArrayResource(R.array.teacher_status_options)
 
     var nama by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("ASISTEN") }
+    var status by remember { mutableStateOf(AppConstants.TeacherStatus.ASISTEN) }
     var selectedJadwalIds by remember { mutableStateOf<List<Int>>(emptyList()) }
     var customUsername by remember { mutableStateOf("") }
     var customPassword by remember { mutableStateOf("") }
@@ -234,7 +243,7 @@ fun PenggunaFormScreen(
         if (!initialized && userId > 0 && state.selectedUser != null) {
             val u = state.selectedUser!!
             nama = u.nama
-            status = u.status ?: "ASISTEN"
+            status = u.status ?: AppConstants.TeacherStatus.ASISTEN
             selectedJadwalIds = u.jadwalIds
             customUsername = u.username
             dynamicFields = u.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
@@ -250,12 +259,12 @@ fun PenggunaFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
-                title = "Pengguna",
+                title = stringResource(R.string.title_form_pengguna),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -263,14 +272,20 @@ fun PenggunaFormScreen(
             ErrorBanner(state.errorMessage)
 
             FigmaLabeledField(
-                label = "Nama",
+                label = stringResource(R.string.label_name),
                 value = nama,
                 onValueChange = { nama = it },
-                placeholder = "Masukkan nama"
+                placeholder = stringResource(R.string.hint_name)
             )
 
             Column {
-                Text("Status", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.padding(bottom = 6.dp))
+                Text(
+                    stringResource(R.string.label_status),
+                    fontSize = Dimens.TextMd,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurpleInk,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+                )
                 ExposedDropdownMenuBox(
                     expanded = showStatusMenu,
                     onExpandedChange = { showStatusMenu = !showStatusMenu }
@@ -279,9 +294,9 @@ fun PenggunaFormScreen(
                         value = status,
                         onValueChange = {},
                         readOnly = true,
-                        placeholder = { Text("Pilih status", fontSize = 13.sp, color = MutedText) },
+                        placeholder = { Text(stringResource(R.string.hint_select_status), fontSize = Dimens.TextMd, color = MutedText) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showStatusMenu) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = PurplePrimary,
                             unfocusedBorderColor = LavenderBorder
@@ -295,7 +310,7 @@ fun PenggunaFormScreen(
                         onDismissRequest = { showStatusMenu = false },
                         containerColor = WhiteBg
                     ) {
-                        listOf("INSTRUKTUR", "ASISTEN").forEach { st ->
+                        statusOptions.forEach { st ->
                             DropdownMenuItem(
                                 text = { Text(st) },
                                 onClick = {
@@ -310,51 +325,53 @@ fun PenggunaFormScreen(
 
             val jadwalSummary = state.scheduleOptions
                 .filter { it.id in selectedJadwalIds }
-                .joinToString(", ") { "${it.matakuliah} (${it.hari})" }
+                .joinToString(", ") {
+                    context.getString(R.string.jadwal_summary_item_fmt, it.matakuliah, it.hari)
+                }
             FigmaLabeledField(
-                label = "Jadwal",
+                label = stringResource(R.string.label_jadwal),
                 value = jadwalSummary,
                 onValueChange = {},
-                placeholder = "Pilih jadwal",
+                placeholder = stringResource(R.string.hint_select_jadwal),
                 readOnly = true,
                 trailingIcon = { Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = MutedText) },
                 onClickReadOnly = { showJadwalPickerDialog = true }
             )
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(Dimens.RadiusMd),
                 color = LavenderLight,
-                border = BorderStroke(1.dp, LavenderBorder),
+                border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.padding(Dimens.Space12)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { showCredOptions = !showCredOptions },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (userId == 0) "Kredensial Default Otomatis (Klik untuk kustom)" else "Kredensial Akun (Opsional)",
-                            fontSize = 13.sp,
+                            text = stringResource(if (userId == 0) R.string.cred_toggle_create else R.string.cred_toggle_edit),
+                            fontSize = Dimens.TextMd,
                             fontWeight = FontWeight.SemiBold,
                             color = PurpleHeaderInk
                         )
                         Icon(if (showCredOptions) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = PurpleHeaderInk)
                     }
                     if (showCredOptions) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Dimens.SpaceMd))
                         FigmaLabeledField(
-                            label = "Username (Opsional)",
+                            label = stringResource(R.string.label_username_optional),
                             value = customUsername,
                             onValueChange = { customUsername = it },
-                            placeholder = "Kosongkan agar digenerate otomatis"
+                            placeholder = stringResource(R.string.hint_username_auto)
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Dimens.SpaceMd))
                         FigmaLabeledField(
-                            label = "Password Awal (Opsional)",
+                            label = stringResource(R.string.label_password_optional),
                             value = customPassword,
                             onValueChange = { customPassword = it },
-                            placeholder = "Kosongkan untuk password default",
+                            placeholder = stringResource(R.string.hint_password_default),
                             isPassword = true
                         )
                     }
@@ -366,23 +383,23 @@ fun PenggunaFormScreen(
                 onFieldsChange = { dynamicFields = it }
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Dimens.SpaceSm))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 FigmaPrimaryPillButton(
-                    text = "Simpan",
+                    text = stringResource(R.string.action_save),
                     isLoading = state.isLoading,
                     onClick = { showConfirmSave = true }
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Dimens.Space20))
         }
     }
 
     if (showConfirmSave) {
         FigmaConfirmDialog(
-            title = "Konfirmasi",
-            message = "Anda yakin untuk menyimpan data Pengguna ini?",
-            confirmText = "Simpan",
+            title = stringResource(R.string.confirm_title),
+            message = stringResource(R.string.dialog_save_pengguna_msg),
+            confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 showConfirmSave = false
                 viewModel.saveUser(
@@ -404,12 +421,14 @@ fun PenggunaFormScreen(
         AlertDialog(
             onDismissRequest = { showJadwalPickerDialog = false },
             containerColor = WhiteBg,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Pilih Jadwal Pengampu", fontWeight = FontWeight.Bold, color = PurpleInk) },
+            shape = RoundedCornerShape(Dimens.RadiusDialog),
+            title = {
+                Text(stringResource(R.string.dialog_pick_jadwal_title), fontWeight = FontWeight.Bold, color = PurpleInk)
+            },
             text = {
-                Column(modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.heightIn(max = Dimens.DialogMaxHeightLg).verticalScroll(rememberScrollState())) {
                     if (state.scheduleOptions.isEmpty()) {
-                        Text("Belum ada jadwal tersedia.", color = MutedText, fontSize = 13.sp)
+                        Text(stringResource(R.string.dialog_pick_jadwal_empty), color = MutedText, fontSize = Dimens.TextMd)
                     } else {
                         state.scheduleOptions.forEach { j ->
                             val checked = j.id in selectedJadwalIds
@@ -419,7 +438,7 @@ fun PenggunaFormScreen(
                                     .clickable {
                                         selectedJadwalIds = if (checked) selectedJadwalIds - j.id else selectedJadwalIds + j.id
                                     }
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = Dimens.SpaceSm),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
@@ -429,8 +448,27 @@ fun PenggunaFormScreen(
                                     }
                                 )
                                 Column {
-                                    Text("${j.matakuliah} ${j.kelas?.let { "($it)" } ?: ""}", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = PurpleInk)
-                                    Text("${j.hari} ${j.jamMasuk.take(5)}-${j.jamKeluar.take(5)} • ${j.ruangan}", fontSize = 11.sp, color = MutedText)
+                                    Text(
+                                        text = if (j.kelas != null) {
+                                            stringResource(R.string.jadwal_title_optional_kelas_fmt, j.matakuliah, j.kelas)
+                                        } else {
+                                            j.matakuliah
+                                        },
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = Dimens.TextMd,
+                                        color = PurpleInk
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.jadwal_item_meta_fmt,
+                                            j.hari,
+                                            j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                                            j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                                            j.ruangan
+                                        ),
+                                        fontSize = Dimens.TextXs,
+                                        color = MutedText
+                                    )
                                 }
                             }
                         }
@@ -440,9 +478,9 @@ fun PenggunaFormScreen(
             confirmButton = {
                 Button(
                     onClick = { showJadwalPickerDialog = false },
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(Dimens.RadiusPill),
                     colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                ) { Text("Selesai") }
+                ) { Text(stringResource(R.string.action_done)) }
             }
         )
     }
@@ -467,6 +505,7 @@ fun PenggunaDetailScreen(
     onNavigateEdit: (Int) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val dashEmpty = stringResource(R.string.dash_empty)
 
     LaunchedEffect(userId) {
         viewModel.loadUserDetail(userId)
@@ -480,11 +519,11 @@ fun PenggunaDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState())
         ) {
             FigmaScreenHeader(
-                title = "Detail Pengguna",
+                title = stringResource(R.string.title_detail_pengguna),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -493,20 +532,19 @@ fun PenggunaDetailScreen(
                 LoadingBox()
             } else {
                 state.selectedUser?.let { u ->
-                    val rows = buildList {
-                        add("Nama" to u.nama)
-                        add("Username" to u.username)
-                        add("Status" to (u.status ?: u.role))
-                        add("Telegram" to (u.telegramId ?: "—"))
-                        val jadwalText = if (u.jadwalList.isEmpty()) "—" else u.jadwalList.joinToString("\n") { it.label }
-                        add("Jadwal" to jadwalText)
-                        u.dynamicFields?.forEach { (k, v) -> add(k to v) }
-                    }
+                    val jadwalText = if (u.jadwalList.isEmpty()) dashEmpty else u.jadwalList.joinToString("\n") { it.label }
+                    val rows = listOf(
+                        stringResource(R.string.label_name) to u.nama,
+                        stringResource(R.string.label_username) to u.username,
+                        stringResource(R.string.label_status) to (u.status ?: u.role),
+                        stringResource(R.string.label_telegram) to (u.telegramId ?: dashEmpty),
+                        stringResource(R.string.label_jadwal) to jadwalText
+                    ) + (u.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList())
                     FigmaDetailCard(rows = rows)
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(Dimens.Space24))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                         FigmaPrimaryPillButton(
-                            text = "Ubah",
+                            text = stringResource(R.string.action_change),
                             onClick = { onNavigateEdit(u.id) }
                         )
                     }

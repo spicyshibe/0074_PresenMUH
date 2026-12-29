@@ -16,11 +16,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
@@ -45,7 +46,12 @@ fun ManageMatakuliahScreen(
 
     val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            ContentUriHelper.readUriBytes(context, uri, "matakuliah.csv", "text/csv")
+            ContentUriHelper.readUriBytes(
+                context,
+                uri,
+                AppConstants.Export.CSV_DEFAULT_MATKUL,
+                AppConstants.Network.CSV_PICKER_MIME
+            )
                 .onSuccess {
                     pickedCsv = it
                     csvLocalError = null
@@ -70,28 +76,28 @@ fun ManageMatakuliahScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = Dimens.SpaceLg)
                     .verticalScroll(rememberScrollState())
             ) {
-                FigmaScreenHeader(title = "Manage Mata Kuliah")
+                FigmaScreenHeader(title = stringResource(R.string.title_manage_matakuliah))
                 CompactSearchField(
                     query = state.searchQuery,
                     onQueryChange = { viewModel.updateSearch(it) },
-                    placeholder = "Cari nama matakuliah, tahun ajaran..."
+                    placeholder = stringResource(R.string.matakuliah_search_hint)
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Dimens.Space12))
                 ErrorBanner(csvLocalError ?: state.errorMessage)
                 SuccessBanner(state.successMessage)
                 if (state.successMessage != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Dimens.SpaceMd))
                 }
 
                 if (state.isLoading && state.list.isEmpty()) {
                     LoadingBox()
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, LavenderBorder),
+                        shape = RoundedCornerShape(Dimens.RadiusCard),
+                        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                         color = WhiteBg,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -100,27 +106,27 @@ fun ManageMatakuliahScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(LavenderSurface)
-                                    .padding(vertical = 10.dp, horizontal = 10.dp)
+                                    .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                             ) {
-                                Text("Matakuliah", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.36f))
-                                Text("SMT", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.11f))
-                                Text("SKS", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.11f))
-                                Text("Action", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.42f))
+                                Text(stringResource(R.string.col_matakuliah), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.36f))
+                                Text(stringResource(R.string.col_smt), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.11f))
+                                Text(stringResource(R.string.col_sks), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.11f))
+                                Text(stringResource(R.string.col_action), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.42f))
                             }
                             HorizontalDivider(color = SubtleDivider)
                             if (state.list.isEmpty()) {
-                                EmptyStateView("Belum ada data matakuliah.")
+                                EmptyStateView(stringResource(R.string.matakuliah_empty))
                             } else {
                                 state.list.forEachIndexed { idx, mk ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 8.dp, horizontal = 10.dp),
+                                            .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.Space10),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(mk.namaMatakuliah, fontSize = 12.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.36f))
-                                        Text("${mk.semester}", fontSize = 12.sp, color = MutedText, modifier = Modifier.weight(0.11f))
-                                        Text("${mk.sks}", fontSize = 12.sp, color = MutedText, modifier = Modifier.weight(0.11f))
+                                        Text(mk.namaMatakuliah, fontSize = Dimens.TextSm, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.36f))
+                                        Text("${mk.semester}", fontSize = Dimens.TextSm, color = MutedText, modifier = Modifier.weight(0.11f))
+                                        Text("${mk.sks}", fontSize = Dimens.TextSm, color = MutedText, modifier = Modifier.weight(0.11f))
                                         Box(modifier = Modifier.weight(0.42f)) {
                                             FigmaTableActionGroup(
                                                 onEdit = { onNavigateForm(mk.id) },
@@ -137,18 +143,18 @@ fun ManageMatakuliahScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(92.dp))
+                Spacer(Modifier.height(Dimens.SpaceDoubleFabBottom))
             }
 
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(Dimens.SpaceLg),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space10),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FigmaPrimaryPillButton(
-                    text = "Upload CSV",
+                    text = stringResource(R.string.action_upload_csv),
                     onClick = {
                         pickedCsv = null
                         showCsvDialog = true
@@ -158,9 +164,9 @@ fun ManageMatakuliahScreen(
                     onClick = { onNavigateForm(0) },
                     containerColor = PurplePrimary,
                     contentColor = WhiteBg,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(Dimens.RadiusLg)
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Tambah Matakuliah")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_matakuliah))
                 }
             }
         }
@@ -168,9 +174,9 @@ fun ManageMatakuliahScreen(
 
     deleteId?.let { id ->
         FigmaConfirmDialog(
-            title = "Konfirmasi Hapus",
-            message = "Anda yakin untuk Menghapus Matakuliah ini?",
-            confirmText = "Hapus",
+            title = stringResource(R.string.dialog_delete_title),
+            message = stringResource(R.string.dialog_delete_matakuliah_msg),
+            confirmText = stringResource(R.string.action_hapus),
             onConfirm = {
                 deleteId = null
                 viewModel.deleteMatakuliah(id)
@@ -181,10 +187,10 @@ fun ManageMatakuliahScreen(
 
     if (showCsvDialog) {
         FigmaCsvUploadDialog(
-            fieldLabel = "Data Matakuliah :",
+            fieldLabel = stringResource(R.string.csv_field_matakuliah),
             selectedFileName = pickedCsv?.fileName,
             isLoading = state.isLoading,
-            onPickFile = { csvPicker.launch(arrayOf("text/*", "text/csv", "application/vnd.ms-excel")) },
+            onPickFile = { csvPicker.launch(AppConstants.Network.CSV_PICKER_MIMES) },
             onUpload = {
                 pickedCsv?.let {
                     showCsvDialog = false
@@ -238,12 +244,12 @@ fun MatakuliahFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
-                title = "Matakuliah",
+                title = stringResource(R.string.title_form_matakuliah),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -251,29 +257,37 @@ fun MatakuliahFormScreen(
             ErrorBanner(state.errorMessage)
 
             FigmaLabeledField(
-                label = "Matakuliah",
+                label = stringResource(R.string.col_matakuliah),
                 value = nama,
                 onValueChange = { nama = it },
-                placeholder = "Masukkan nama matakuliah"
+                placeholder = stringResource(R.string.hint_nama_matakuliah)
             )
             FigmaLabeledField(
-                label = "SMT",
+                label = stringResource(R.string.col_smt),
                 value = smt,
                 onValueChange = { smt = it },
-                placeholder = "Masukkan semester (1-14)",
+                placeholder = stringResource(
+                    R.string.hint_smt_fmt,
+                    AppConstants.Bounds.MIN_SEMESTER,
+                    AppConstants.Bounds.MAX_SEMESTER
+                ),
                 keyboardType = KeyboardType.Number
             )
             FigmaLabeledField(
-                label = "Tahun Ajaran",
+                label = stringResource(R.string.label_tahun_ajaran),
                 value = tahunAjaran,
                 onValueChange = { tahunAjaran = it },
-                placeholder = "Contoh: $suggestedAcademicYear"
+                placeholder = stringResource(R.string.example_prefix_fmt, suggestedAcademicYear)
             )
             FigmaLabeledField(
-                label = "SKS",
+                label = stringResource(R.string.col_sks),
                 value = sks,
                 onValueChange = { sks = it },
-                placeholder = "Masukkan jumlah SKS (1-6)",
+                placeholder = stringResource(
+                    R.string.hint_sks_fmt,
+                    AppConstants.Bounds.MIN_SKS,
+                    AppConstants.Bounds.MAX_SKS
+                ),
                 keyboardType = KeyboardType.Number
             )
 
@@ -282,23 +296,23 @@ fun MatakuliahFormScreen(
                 onFieldsChange = { dynamicFields = it }
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Dimens.SpaceSm))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 FigmaPrimaryPillButton(
-                    text = "Simpan",
+                    text = stringResource(R.string.action_save),
                     isLoading = state.isLoading,
                     onClick = { showConfirmSave = true }
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Dimens.Space20))
         }
     }
 
     if (showConfirmSave) {
         FigmaConfirmDialog(
-            title = "Konfirmasi",
-            message = "Anda yakin untuk menyimpan data Matakuliah ini?",
-            confirmText = "Simpan",
+            title = stringResource(R.string.confirm_title),
+            message = stringResource(R.string.dialog_save_matakuliah_msg),
+            confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 showConfirmSave = false
                 viewModel.saveMatakuliah(
@@ -338,11 +352,11 @@ fun MatakuliahDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState())
         ) {
             FigmaScreenHeader(
-                title = "Detail Matakuliah",
+                title = stringResource(R.string.title_detail_matakuliah),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -351,19 +365,17 @@ fun MatakuliahDetailScreen(
                 LoadingBox()
             } else {
                 state.selected?.let { m ->
-                    val rows = buildList {
-                        add("Matakuliah" to m.namaMatakuliah)
-                        add("SMT" to m.semester.toString())
-                        // Resolved OI-02: show Tahun Ajaran cleanly on Detail Matakuliah
-                        add("Tahun Ajaran" to m.tahunAjaran)
-                        add("SKS" to m.sks.toString())
-                        m.dynamicFields?.forEach { (k, v) -> add(k to v) }
-                    }
+                    val rows = listOf(
+                        stringResource(R.string.col_matakuliah) to m.namaMatakuliah,
+                        stringResource(R.string.col_smt) to m.semester.toString(),
+                        stringResource(R.string.label_tahun_ajaran) to m.tahunAjaran,
+                        stringResource(R.string.col_sks) to m.sks.toString()
+                    ) + (m.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList())
                     FigmaDetailCard(rows = rows)
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(Dimens.Space24))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                         FigmaPrimaryPillButton(
-                            text = "Ubah",
+                            text = stringResource(R.string.action_change),
                             onClick = { onNavigateEdit(m.id) }
                         )
                     }

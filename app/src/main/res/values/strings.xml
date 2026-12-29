@@ -202,7 +202,7 @@
     <string name="pengguna_empty">Belum ada data pengguna.</string>
     <string name="dialog_delete_pengguna_msg">Anda yakin untuk Menghapus Pengguna ini?</string>
     <string name="cd_add_pengguna">Tambah Pengguna</string>
-    <string name="csv_field_pengguna">CSV Pengguna (nama, status, jadwal)</string>
+    <string name="csv_field_pengguna">Data Pengguna :</string>
     <string name="label_status">Status</string>
     <string name="hint_select_status">Pilih status</string>
     <string name="label_jadwal">Jadwal</string>
@@ -227,7 +227,7 @@
     <string name="matakuliah_empty">Belum ada data matakuliah.</string>
     <string name="dialog_delete_matakuliah_msg">Anda yakin untuk Menghapus Matakuliah ini?</string>
     <string name="cd_add_matakuliah">Tambah Matakuliah</string>
-    <string name="csv_field_matakuliah">CSV Matakuliah (nama, semester, tahun_ajaran, sks)</string>
+    <string name="csv_field_matakuliah">Data Matakuliah :</string>
     <string name="hint_nama_matakuliah">Masukkan nama matakuliah</string>
     <string name="hint_smt_fmt">Masukkan semester (%1$d-%2$d)</string>
     <string name="label_tahun_ajaran">Tahun Ajaran</string>
@@ -239,7 +239,7 @@
     <string name="jadwal_empty">Belum ada jadwal mengajar.</string>
     <string name="dialog_delete_jadwal_msg">Anda yakin untuk Menghapus Jadwal ini?</string>
     <string name="cd_add_jadwal">Tambah Jadwal</string>
-    <string name="csv_field_jadwal">CSV Jadwal (hari, matakuliah, jam_masuk, jam_keluar, ruangan)</string>
+    <string name="csv_field_jadwal">Data Jadwal :</string>
     <string name="hint_select_matakuliah">Pilih mata kuliah</string>
     <string name="mk_short_fmt">%1$s (SMT %2$d)</string>
     <string name="mk_full_fmt">%1$s (SMT %2$d / %3$s)</string>

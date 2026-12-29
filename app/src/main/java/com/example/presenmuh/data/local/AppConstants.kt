@@ -96,6 +96,7 @@ object AppConstants {
         const val IMAGE_JPEG_MIME = "image/jpeg"
         const val PHOTO_DEFAULT_NAME = "profile_photo.jpg"
         const val CSV_PICKER_MIME = "text/csv"
+        val CSV_PICKER_MIMES = arrayOf("text/*", "text/csv", "application/vnd.ms-excel")
         const val DATA_URI_IMAGE_PREFIX = "data:image"
         const val DATA_URI_PREFIX = "data:"
         const val DATA_URI_BASE64_MARKER = "base64,"
