@@ -7,8 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,12 +17,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
@@ -36,12 +34,7 @@ import com.example.presenmuh.ui.viewmodel.DashboardViewModel
 import com.example.presenmuh.ui.viewmodel.PresensiViewModel
 import com.example.presenmuh.ui.viewmodel.ProfileViewModel
 import java.util.Calendar
-
-private fun isoToDmy(iso: String): String {
-    val clean = iso.take(10)
-    val parts = clean.split("-")
-    return if (parts.size == 3) "${parts[2]}/${parts[1]}/${parts[0]}" else clean
-}
+import java.util.Locale
 
 @Composable
 fun AsdosDashboardScreen(
@@ -51,6 +44,7 @@ fun AsdosDashboardScreen(
     onReminderNavigateAttendance: () -> Unit
 ) {
     val state by dashboardViewModel.asdosState.collectAsState()
+    val shortDash = stringResource(R.string.short_dash)
 
     LaunchedEffect(Unit) {
         dashboardViewModel.loadAsdosDashboard()
@@ -64,19 +58,19 @@ fun AsdosDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = Dimens.SpaceLg)
                 .verticalScroll(rememberScrollState())
         ) {
-            FigmaScreenHeader(title = "Jadwal Asistensi")
+            FigmaScreenHeader(title = stringResource(R.string.title_asdos_dashboard))
             ErrorBanner(state.errorMessage)
-            if (state.errorMessage != null) Spacer(Modifier.height(10.dp))
+            if (state.errorMessage != null) Spacer(Modifier.height(Dimens.Space10))
 
             if (state.isLoading && state.schedules.isEmpty()) {
                 LoadingBox()
             } else {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     color = WhiteBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -85,30 +79,39 @@ fun AsdosDashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(LavenderSurface)
-                                .padding(vertical = 10.dp, horizontal = 8.dp)
+                                .padding(vertical = Dimens.Space10, horizontal = Dimens.SpaceMd)
                         ) {
-                            Text("Hari", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.weight(0.16f))
-                            Text("Jam", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.weight(0.22f))
-                            Text("Mata Kuliah", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.weight(0.32f))
-                            Text("Kls", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.weight(0.12f))
-                            Text("Ruangan", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.weight(0.18f))
+                            Text(stringResource(R.string.col_hari), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.weight(0.16f))
+                            Text(stringResource(R.string.col_jam), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.weight(0.22f))
+                            Text(stringResource(R.string.col_mata_kuliah), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.weight(0.32f))
+                            Text(stringResource(R.string.col_kelas_short), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.weight(0.12f))
+                            Text(stringResource(R.string.col_ruangan), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.weight(0.18f))
                         }
                         HorizontalDivider(color = SubtleDivider)
                         if (state.schedules.isEmpty()) {
-                            EmptyStateView("Belum ada jadwal asistensi yang ditugaskan.")
+                            EmptyStateView(stringResource(R.string.asdos_schedule_empty))
                         } else {
                             state.schedules.forEachIndexed { idx, s ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 10.dp, horizontal = 8.dp),
+                                        .padding(vertical = Dimens.Space10, horizontal = Dimens.SpaceMd),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(s.hari, fontSize = 11.sp, color = PurpleInk, modifier = Modifier.weight(0.16f))
-                                    Text("${s.jamMasuk.take(5)}-${s.jamKeluar.take(5)}", fontSize = 10.sp, color = MutedText, modifier = Modifier.weight(0.22f))
-                                    Text(s.matakuliah, fontSize = 11.sp, color = PurpleInk, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
-                                    Text(s.kelas ?: "-", fontSize = 11.sp, color = MutedText, modifier = Modifier.weight(0.12f))
-                                    Text(s.ruangan, fontSize = 11.sp, color = MutedText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.18f))
+                                    Text(s.hari, fontSize = Dimens.TextXs, color = PurpleInk, modifier = Modifier.weight(0.16f))
+                                    Text(
+                                        stringResource(
+                                            R.string.time_range_fmt,
+                                            s.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                                            s.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                                        ),
+                                        fontSize = Dimens.TextXxs,
+                                        color = MutedText,
+                                        modifier = Modifier.weight(0.22f)
+                                    )
+                                    Text(s.matakuliah, fontSize = Dimens.TextXs, color = PurpleInk, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
+                                    Text(s.kelas ?: shortDash, fontSize = Dimens.TextXs, color = MutedText, modifier = Modifier.weight(0.12f))
+                                    Text(s.ruangan, fontSize = Dimens.TextXs, color = MutedText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.18f))
                                 }
                                 if (idx < state.schedules.lastIndex) {
                                     HorizontalDivider(color = SubtleDivider)
@@ -120,32 +123,32 @@ fun AsdosDashboardScreen(
             }
 
             state.reminder?.let { rem ->
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(Dimens.Space18))
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(Dimens.RadiusLg),
                     color = LavenderLight,
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(Dimens.SpaceLg)) {
                         Text(
-                            text = rem.title,
-                            fontSize = 16.sp,
+                            text = rem.title.ifBlank { stringResource(R.string.reminder_default_title) },
+                            fontSize = Dimens.TextSubtitle,
                             fontWeight = FontWeight.Bold,
                             color = PurpleInk
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(Dimens.SpaceSm))
                         Text(
                             text = rem.message,
-                            fontSize = 13.sp,
+                            fontSize = Dimens.TextMd,
                             color = MutedText
                         )
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(Dimens.Space14))
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                             FigmaPrimaryPillButton(
-                                text = rem.actionLabel.ifBlank { "OK" },
+                                text = rem.actionLabel.ifBlank { stringResource(R.string.action_ok) },
                                 onClick = {
-                                    if (rem.actionRoute == "profile") {
+                                    if (rem.actionRoute == AppConstants.ReminderRoutes.PROFILE) {
                                         onReminderNavigateProfile()
                                     } else {
                                         onReminderNavigateAttendance()
@@ -156,7 +159,7 @@ fun AsdosDashboardScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Dimens.Space24))
         }
     }
 }
@@ -183,9 +186,9 @@ fun AttendanceListScreen(
                 onClick = { onNavigateForm(0) },
                 containerColor = PurplePrimary,
                 contentColor = WhiteBg,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(Dimens.RadiusLg)
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "Tambah Presensi")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_presensi))
             }
         }
     ) { innerPadding ->
@@ -193,25 +196,25 @@ fun AttendanceListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = Dimens.SpaceLg)
                 .verticalScroll(rememberScrollState())
         ) {
-            FigmaScreenHeader(title = "Attendance")
+            FigmaScreenHeader(title = stringResource(R.string.title_asdos_attendance))
             CompactSearchField(
                 query = state.searchQuery,
                 onQueryChange = { presensiViewModel.updateSearch(it) },
-                placeholder = "Cari tanggal, mata kuliah, materi..."
+                placeholder = stringResource(R.string.attendance_search_hint)
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Dimens.Space12))
             ErrorBanner(state.errorMessage)
-            if (state.errorMessage != null) Spacer(Modifier.height(8.dp))
+            if (state.errorMessage != null) Spacer(Modifier.height(Dimens.SpaceMd))
 
             if (state.isLoading && state.list.isEmpty()) {
                 LoadingBox()
             } else {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     color = WhiteBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -220,25 +223,25 @@ fun AttendanceListScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(LavenderSurface)
-                                .padding(vertical = 10.dp, horizontal = 10.dp)
+                                .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                         ) {
-                            Text("Tanggal", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.28f))
-                            Text("MK", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.32f))
-                            Text("Action", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.40f))
+                            Text(stringResource(R.string.col_tanggal), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.28f))
+                            Text(stringResource(R.string.col_mk_short), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.32f))
+                            Text(stringResource(R.string.col_action), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.40f))
                         }
                         HorizontalDivider(color = SubtleDivider)
                         if (state.list.isEmpty()) {
-                            EmptyStateView("Belum ada catatan presensi.")
+                            EmptyStateView(stringResource(R.string.attendance_empty))
                         } else {
                             state.list.forEachIndexed { idx, p ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 8.dp, horizontal = 10.dp),
+                                        .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.Space10),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(isoToDmy(p.tanggal), fontSize = 11.sp, color = PurpleInk, modifier = Modifier.weight(0.28f))
-                                    Text(p.matakuliah, fontSize = 11.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
+                                    Text(PeriodDefaults.isoToDmy(p.tanggal), fontSize = Dimens.TextXs, color = PurpleInk, modifier = Modifier.weight(0.28f))
+                                    Text(p.matakuliah, fontSize = Dimens.TextXs, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
                                     Box(modifier = Modifier.weight(0.40f)) {
                                         FigmaTableActionGroup(
                                             onEdit = { onNavigateForm(p.id) },
@@ -255,15 +258,15 @@ fun AttendanceListScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(80.dp))
+            Spacer(Modifier.height(Dimens.SpaceFabBottom))
         }
     }
 
     deleteTargetId?.let { id ->
         FigmaConfirmDialog(
-            title = "Konfirmasi Hapus",
-            message = "Anda yakin untuk Menghapus Presensi?",
-            confirmText = "Hapus",
+            title = stringResource(R.string.dialog_delete_title),
+            message = stringResource(R.string.dialog_delete_presensi_msg),
+            confirmText = stringResource(R.string.action_hapus),
             isDestructive = false,
             onConfirm = {
                 deleteTargetId = null
@@ -304,10 +307,10 @@ fun AttendanceFormScreen(
         if (!initialized && presensiId > 0 && state.selected != null) {
             val s = state.selected!!
             selectedJadwal = state.scheduleOptions.find { it.id == s.idJadwal }
-            tanggalIso = s.tanggal.take(10)
+            tanggalIso = s.tanggal.take(AppConstants.Bounds.ISO_DATE_LEN)
             materi = s.materi
-            jamMasuk = s.jamMasuk.take(5)
-            jamKeluar = s.jamKeluar.take(5)
+            jamMasuk = s.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+            jamKeluar = s.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
             dynamicFields = s.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
             initialized = true
         } else if (!initialized && presensiId == 0 && state.scheduleOptions.isNotEmpty() && selectedJadwal == null) {
@@ -332,13 +335,13 @@ fun AttendanceFormScreen(
     }
 
     val openTimePicker: (Boolean) -> Unit = { isMasuk ->
-        val current = (if (isMasuk) jamMasuk else jamKeluar).split(":")
-        val h = current.getOrNull(0)?.toIntOrNull() ?: 8
-        val m = current.getOrNull(1)?.toIntOrNull() ?: 0
+        val current = (if (isMasuk) jamMasuk else jamKeluar).split(AppConstants.Format.TIME_SEPARATOR)
+        val h = current.getOrNull(0)?.toIntOrNull() ?: AppConstants.Bounds.DEFAULT_PICKER_HOUR
+        val m = current.getOrNull(1)?.toIntOrNull() ?: AppConstants.Bounds.DEFAULT_PICKER_MINUTE
         TimePickerDialog(
             context,
             { _, hourOfDay, minute ->
-                val formatted = String.format(java.util.Locale.US, "%02d:%02d", hourOfDay, minute)
+                val formatted = String.format(Locale.US, AppConstants.Format.TIME_FORMAT, hourOfDay, minute)
                 if (isMasuk) jamMasuk = formatted else jamKeluar = formatted
                 presensiViewModel.clearMessages()
             },
@@ -356,12 +359,12 @@ fun AttendanceFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
-                title = "Presensi",
+                title = stringResource(R.string.title_asdos_presensi_form),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -369,28 +372,43 @@ fun AttendanceFormScreen(
             ErrorBanner(state.errorMessage)
 
             FigmaLabeledField(
-                label = "Tanggal",
-                value = if (tanggalIso.isNotBlank()) isoToDmy(tanggalIso) else "",
+                label = stringResource(R.string.label_tanggal),
+                value = if (tanggalIso.isNotBlank()) PeriodDefaults.isoToDmy(tanggalIso) else "",
                 onValueChange = {},
-                placeholder = "dd/mm/yyyy",
+                placeholder = stringResource(R.string.hint_date_dmy),
                 readOnly = true,
-                trailingIcon = { Icon(Icons.Filled.CalendarToday, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    Icon(Icons.Filled.CalendarToday, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(Dimens.IconMd))
+                },
                 onClickReadOnly = openDatePicker
             )
 
             Column {
-                Text("MK", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.padding(bottom = 6.dp))
+                Text(
+                    stringResource(R.string.label_mk),
+                    fontSize = Dimens.TextMd,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurpleInk,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+                )
                 ExposedDropdownMenuBox(
                     expanded = showMkMenu,
                     onExpandedChange = { showMkMenu = !showMkMenu }
                 ) {
                     OutlinedTextField(
-                        value = selectedJadwal?.let { "${it.matakuliah} (${it.hari} ${it.jamMasuk.take(5)})" } ?: "",
+                        value = selectedJadwal?.let {
+                            stringResource(
+                                R.string.mk_option_selected_fmt,
+                                it.matakuliah,
+                                it.hari,
+                                it.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                            )
+                        } ?: "",
                         onValueChange = {},
                         readOnly = true,
-                        placeholder = { Text("Masukkan mata kuliah", fontSize = 13.sp, color = MutedText) },
+                        placeholder = { Text(stringResource(R.string.hint_select_mk), fontSize = Dimens.TextMd, color = MutedText) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMkMenu) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = PurplePrimary,
                             unfocusedBorderColor = LavenderBorder
@@ -406,7 +424,17 @@ fun AttendanceFormScreen(
                     ) {
                         state.scheduleOptions.forEach { j ->
                             DropdownMenuItem(
-                                text = { Text("${j.matakuliah} • ${j.hari} (${j.jamMasuk.take(5)}-${j.jamKeluar.take(5)})") },
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            R.string.mk_option_dropdown_fmt,
+                                            j.matakuliah,
+                                            j.hari,
+                                            j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                                            j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                                        )
+                                    )
+                                },
                                 onClick = {
                                     selectedJadwal = j
                                     showMkMenu = false
@@ -418,39 +446,46 @@ fun AttendanceFormScreen(
             }
 
             FigmaLabeledField(
-                label = "Materi",
+                label = stringResource(R.string.label_materi),
                 value = materi,
                 onValueChange = { materi = it },
-                placeholder = "Masukkan materi",
+                placeholder = stringResource(R.string.hint_materi),
                 singleLine = false,
                 minLines = 3
             )
 
             selectedJadwal?.let { sch ->
                 Text(
-                    text = "Minimal Jam masuk sesuai jadwal: ${sch.jamMasuk.take(5)} WIB",
-                    fontSize = 11.sp,
+                    text = stringResource(
+                        R.string.label_min_jam_masuk_fmt,
+                        sch.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                    ),
+                    fontSize = Dimens.TextXs,
                     color = PurpleHeaderInk
                 )
             }
 
             FigmaLabeledField(
-                label = "Jam masuk",
+                label = stringResource(R.string.label_jam_masuk),
                 value = jamMasuk,
                 onValueChange = {},
-                placeholder = "HH:mm",
+                placeholder = stringResource(R.string.hint_time_hhmm),
                 readOnly = true,
-                trailingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    Icon(Icons.Filled.Schedule, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(Dimens.IconMd))
+                },
                 onClickReadOnly = { openTimePicker(true) }
             )
 
             FigmaLabeledField(
-                label = "Jam keluar",
+                label = stringResource(R.string.label_jam_keluar),
                 value = jamKeluar,
                 onValueChange = {},
-                placeholder = "HH:mm",
+                placeholder = stringResource(R.string.hint_time_hhmm),
                 readOnly = true,
-                trailingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    Icon(Icons.Filled.Schedule, contentDescription = null, tint = PurplePrimary, modifier = Modifier.size(Dimens.IconMd))
+                },
                 onClickReadOnly = { openTimePicker(false) }
             )
 
@@ -459,23 +494,23 @@ fun AttendanceFormScreen(
                 onFieldsChange = { dynamicFields = it }
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Dimens.SpaceSm))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 FigmaPrimaryPillButton(
-                    text = "simpan",
+                    text = stringResource(R.string.action_save_lower),
                     isLoading = state.isLoading,
                     onClick = { showSaveDialog = true }
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Dimens.Space20))
         }
     }
 
     if (showSaveDialog) {
         FigmaConfirmDialog(
-            title = "Konfirmasi",
-            message = "Anda yakin untuk menyimpan Presensi?",
-            confirmText = "Simpan",
+            title = stringResource(R.string.confirm_title),
+            message = stringResource(R.string.dialog_save_presensi_msg),
+            confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 showSaveDialog = false
                 presensiViewModel.savePresensi(
@@ -515,11 +550,11 @@ fun AttendanceDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState())
         ) {
             FigmaScreenHeader(
-                title = "Detail Presensi",
+                title = stringResource(R.string.title_asdos_presensi_detail),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -528,14 +563,19 @@ fun AttendanceDetailScreen(
                 LoadingBox()
             } else {
                 state.selected?.let { p ->
-                    val rows = buildList {
-                        add("Tanggal" to isoToDmy(p.tanggal))
-                        add("MK" to p.matakuliah)
-                        add("Materi" to p.materi)
-                        add("Jam masuk" to "${p.jamMasuk.take(5)} WIB")
-                        add("Jam keluar" to "${p.jamKeluar.take(5)} WIB")
-                        p.dynamicFields?.forEach { (k, v) -> add(k to v) }
-                    }
+                    val rows = listOf(
+                        stringResource(R.string.label_tanggal) to PeriodDefaults.isoToDmy(p.tanggal),
+                        stringResource(R.string.label_mk) to p.matakuliah,
+                        stringResource(R.string.label_materi) to p.materi,
+                        stringResource(R.string.label_jam_masuk) to stringResource(
+                            R.string.time_wib_fmt,
+                            p.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                        ),
+                        stringResource(R.string.label_jam_keluar) to stringResource(
+                            R.string.time_wib_fmt,
+                            p.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                        )
+                    ) + (p.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList())
                     FigmaDetailCard(rows = rows)
                 }
             }
@@ -552,6 +592,7 @@ fun ProfileViewScreen(
 ) {
     val state by profileViewModel.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
+    val dashEmpty = stringResource(R.string.dash_empty)
 
     LaunchedEffect(Unit) {
         profileViewModel.loadProfile()
@@ -565,24 +606,24 @@ fun ProfileViewScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = Dimens.Space20)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             FigmaScreenHeader(
-                title = "Profile",
+                title = stringResource(R.string.title_asdos_profile),
                 trailing = {
                     Surface(
                         onClick = onNavigateEdit,
                         color = LavenderSurface,
-                        shape = RoundedCornerShape(50)
+                        shape = RoundedCornerShape(Dimens.RadiusPill)
                     ) {
                         Text(
-                            text = "Edit",
+                            text = stringResource(R.string.action_edit),
                             color = PurpleInk,
-                            fontSize = 13.sp,
+                            fontSize = Dimens.TextMd,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
                         )
                     }
                 }
@@ -592,36 +633,36 @@ fun ProfileViewScreen(
             if (state.isLoading && state.user == null) {
                 LoadingBox()
             } else {
-                Spacer(Modifier.height(10.dp))
-                ProfileAvatarCircle(fotoUrl = state.user?.fotoProfilUrl, size = 116.dp)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Dimens.Space10))
+                ProfileAvatarCircle(fotoUrl = state.user?.fotoProfilUrl, size = Dimens.SizeAvatarLg)
+                Spacer(Modifier.height(Dimens.Space10))
                 state.user?.status?.let { st ->
                     StatusBadge(status = st)
-                    Spacer(Modifier.height(18.dp))
-                } ?: Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(Dimens.Space18))
+                } ?: Spacer(Modifier.height(Dimens.Space18))
 
                 FigmaDetailCard(
                     rows = listOf(
-                        "Nama" to (state.user?.nama ?: "—"),
-                        "Telegram" to (state.user?.telegramId ?: "—")
+                        stringResource(R.string.label_name) to (state.user?.nama ?: dashEmpty),
+                        stringResource(R.string.label_telegram) to (state.user?.telegramId ?: dashEmpty)
                     )
                 )
 
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(Dimens.Space28))
                 // Resolved OI-01: Log Out placement for Asdos/Instruktur with confirmation pop-up
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     FigmaLogoutPillButton(onClick = { showLogoutDialog = true })
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Dimens.Space24))
         }
     }
 
     if (showLogoutDialog) {
         FigmaConfirmDialog(
-            title = "Konfirmasi Log Out",
-            message = "Anda yakin untuk keluar dari akun?",
-            confirmText = "Log Out",
+            title = stringResource(R.string.dialog_logout_title),
+            message = stringResource(R.string.dialog_logout_msg),
+            confirmText = stringResource(R.string.action_logout),
             isDestructive = true,
             onConfirm = {
                 showLogoutDialog = false
@@ -652,7 +693,12 @@ fun ProfileEditScreen(
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
-            ContentUriHelper.readUriBytes(context, uri, "profile_photo.jpg", "image/jpeg")
+            ContentUriHelper.readUriBytes(
+                context,
+                uri,
+                AppConstants.Network.PHOTO_DEFAULT_NAME,
+                AppConstants.Network.IMAGE_JPEG_MIME
+            )
                 .onSuccess {
                     pickedPhoto = it
                     localError = null
@@ -684,87 +730,92 @@ fun ProfileEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = Dimens.Space20)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             FigmaScreenHeader(
-                title = "Profile",
+                title = stringResource(R.string.title_asdos_profile_edit),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
 
             ErrorBanner(localError ?: state.errorMessage)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Dimens.SpaceMd))
 
             ProfileAvatarCircle(
                 fotoUrl = state.user?.fotoProfilUrl,
                 previewBytes = pickedPhoto?.bytes,
-                size = 116.dp
+                size = Dimens.SizeAvatarLg
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Dimens.Space12))
             OutlinedButton(
-                onClick = { imagePicker.launch("image/*") },
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, LavenderBorder),
+                onClick = { imagePicker.launch(AppConstants.Network.IMAGE_PICKER_MIME) },
+                shape = RoundedCornerShape(Dimens.RadiusPill),
+                border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = WhiteBg)
             ) {
-                Text("unggah", color = PurplePrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(
+                    stringResource(R.string.action_upload_photo),
+                    color = PurplePrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = Dimens.TextMd
+                )
             }
             if (pickedPhoto != null) {
                 Text(
-                    text = "Terpilih: ${pickedPhoto!!.fileName}",
-                    fontSize = 11.sp,
+                    text = stringResource(R.string.label_selected_photo_fmt, pickedPhoto!!.fileName),
+                    fontSize = Dimens.TextXs,
                     color = PurpleHeaderInk,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = Dimens.SpaceXs)
                 )
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Dimens.Space20))
             FigmaLabeledField(
-                label = "Password",
+                label = stringResource(R.string.label_password),
                 value = password,
                 onValueChange = { password = it },
-                placeholder = "Masukkan password (kosongkan jika tetap)",
+                placeholder = stringResource(R.string.hint_password_keep),
                 isPassword = true
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Dimens.Space12))
             FigmaLabeledField(
-                label = "Telegram",
+                label = stringResource(R.string.label_telegram),
                 value = telegramId,
                 onValueChange = { telegramId = it },
-                placeholder = "@username"
+                placeholder = stringResource(R.string.hint_telegram)
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Dimens.Space12))
             FigmaLabeledField(
-                label = "Nama",
+                label = stringResource(R.string.label_name),
                 value = nama,
                 onValueChange = { nama = it },
-                placeholder = "Masukkan nama"
+                placeholder = stringResource(R.string.hint_name)
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(Dimens.Space14))
             CollapsibleDynamicFieldsSection(
                 fields = dynamicFields,
                 onFieldsChange = { dynamicFields = it }
             )
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(Dimens.Space22))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 FigmaPrimaryPillButton(
-                    text = "Ubah",
+                    text = stringResource(R.string.action_change),
                     isLoading = state.isLoading,
                     onClick = { showConfirmSave = true }
                 )
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Dimens.Space24))
         }
     }
 
     if (showConfirmSave) {
         FigmaConfirmDialog(
-            title = "Konfirmasi perubahan",
-            message = "Anda yakin untuk menyimpan perubahan?",
-            confirmText = "Simpan",
+            title = stringResource(R.string.dialog_confirm_save_title),
+            message = stringResource(R.string.dialog_confirm_save_msg),
+            confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 showConfirmSave = false
                 profileViewModel.saveProfile(

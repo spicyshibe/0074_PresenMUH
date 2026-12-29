@@ -16,10 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConfig
 import com.example.presenmuh.ui.components.ErrorBanner
 import com.example.presenmuh.ui.components.FigmaLabeledField
 import com.example.presenmuh.ui.components.FigmaPrimaryPillButton
@@ -56,89 +56,89 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 56.dp),
+                    .padding(horizontal = Dimens.Space24, vertical = Dimens.SpaceVerticalLogin),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(Dimens.SizeBrandBox)
+                        .clip(RoundedCornerShape(Dimens.RadiusLg))
                         .background(PurplePrimary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.EventAvailable,
-                        contentDescription = "PresenMUH Logo",
+                        contentDescription = stringResource(R.string.cd_app_logo),
                         tint = WhiteBg,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(Dimens.IconLogoApp)
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(Dimens.Space14))
                 Text(
-                    text = "PresenMUH",
-                    fontSize = 26.sp,
+                    text = stringResource(R.string.app_name),
+                    fontSize = Dimens.TextBrand,
                     fontWeight = FontWeight.Bold,
                     color = PurpleInk
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Dimens.SpaceXs))
                 Text(
-                    text = "Silakan masuk ke akun Anda",
-                    fontSize = 14.sp,
+                    text = stringResource(R.string.login_subtitle),
+                    fontSize = Dimens.TextBase,
                     color = MutedText
                 )
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(Dimens.Space26))
                 ErrorBanner(state.errorMessage)
-                if (state.errorMessage != null) Spacer(Modifier.height(12.dp))
+                if (state.errorMessage != null) Spacer(Modifier.height(Dimens.Space12))
 
                 FigmaLabeledField(
-                    label = "Username",
+                    label = stringResource(R.string.label_username),
                     value = username,
                     onValueChange = {
                         username = it
                         authViewModel.clearError()
                     },
-                    placeholder = "Masukkan username"
+                    placeholder = stringResource(R.string.hint_username)
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(Dimens.Space14))
 
                 FigmaLabeledField(
-                    label = "Password",
+                    label = stringResource(R.string.label_password),
                     value = password,
                     onValueChange = {
                         password = it
                         authViewModel.clearError()
                     },
-                    placeholder = "Masukkan password",
+                    placeholder = stringResource(R.string.hint_password),
                     isPassword = true
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(Dimens.Space24))
 
                 FigmaPrimaryPillButton(
-                    text = "Masuk",
+                    text = stringResource(R.string.btn_login),
                     onClick = { authViewModel.login(username, password) },
                     enabled = username.isNotBlank() && password.isNotBlank(),
                     isLoading = state.isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(Dimens.SizeBtnHeight)
                 )
 
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(Dimens.SpaceXl))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space10)
                 ) {
                     Image(
                         painter = painterResource(R.drawable.logo_umy),
-                        contentDescription = "Logo UMY",
-                        modifier = Modifier.size(28.dp)
+                        contentDescription = stringResource(R.string.cd_umy_logo),
+                        modifier = Modifier.size(Dimens.IconLogoUmy)
                     )
                     Text(
-                        text = "Universitas Muhammadiyah Yogyakarta",
-                        fontSize = 12.sp,
+                        text = stringResource(R.string.footer_umy),
+                        fontSize = Dimens.TextSm,
                         color = MutedText
                     )
                 }
@@ -149,11 +149,11 @@ fun LoginScreen(
                 onClick = { showServerDialog = true },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(12.dp)
+                    .padding(Dimens.Space12)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Dns,
-                    contentDescription = "Atur URL Server",
+                    contentDescription = stringResource(R.string.cd_server_settings),
                     tint = MutedText
                 )
             }
@@ -165,30 +165,36 @@ fun LoginScreen(
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
             containerColor = WhiteBg,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Alamat Server API", fontWeight = FontWeight.Bold, color = PurpleInk) },
+            shape = RoundedCornerShape(Dimens.RadiusDialog),
+            title = {
+                Text(
+                    stringResource(R.string.dialog_server_title),
+                    fontWeight = FontWeight.Bold,
+                    color = PurpleInk
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
                     OutlinedTextField(
                         value = urlInput,
                         onValueChange = { urlInput = it },
-                        label = { Text("Base URL") },
+                        label = { Text(stringResource(R.string.label_base_url)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
                         AssistChip(
-                            onClick = { urlInput = "https://0074-api-presen-muh-mu.vercel.app/" },
-                            label = { Text("Vercel Cloud") }
+                            onClick = { urlInput = AppConfig.defaultBaseUrl },
+                            label = { Text(stringResource(R.string.chip_vercel_cloud)) }
                         )
                         AssistChip(
-                            onClick = { urlInput = "http://10.0.2.2:3000/" },
-                            label = { Text("Emulator Lokal") }
+                            onClick = { urlInput = AppConfig.emulatorBaseUrl },
+                            label = { Text(stringResource(R.string.chip_emulator_local)) }
                         )
                     }
                     AssistChip(
-                        onClick = { urlInput = "http://127.0.0.1:3000/" },
-                        label = { Text("USB Lokal") }
+                        onClick = { urlInput = AppConfig.usbBaseUrl },
+                        label = { Text(stringResource(R.string.chip_usb_local)) }
                     )
                 }
             },
@@ -198,16 +204,16 @@ fun LoginScreen(
                         authViewModel.updateServerBaseUrl(urlInput)
                         showServerDialog = false
                     },
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(Dimens.RadiusPill),
                     colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                ) { Text("Simpan") }
+                ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
                 OutlinedButton(
                     onClick = { showServerDialog = false },
-                    shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, LavenderBorder)
-                ) { Text("Batal", color = PurplePrimary) }
+                    shape = RoundedCornerShape(Dimens.RadiusPill),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder)
+                ) { Text(stringResource(R.string.action_cancel), color = PurplePrimary) }
             }
         )
     }

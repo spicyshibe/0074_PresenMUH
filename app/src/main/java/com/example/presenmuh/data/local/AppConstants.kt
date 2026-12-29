@@ -93,6 +93,8 @@ object AppConstants {
         const val MEDIA_PART_FOTO = "foto"
         const val MEDIA_PART_FILE = "file"
         const val IMAGE_PICKER_MIME = "image/*"
+        const val IMAGE_JPEG_MIME = "image/jpeg"
+        const val PHOTO_DEFAULT_NAME = "profile_photo.jpg"
         const val CSV_PICKER_MIME = "text/csv"
         const val DATA_URI_IMAGE_PREFIX = "data:image"
         const val DATA_URI_PREFIX = "data:"

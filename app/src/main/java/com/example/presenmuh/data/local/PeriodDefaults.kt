@@ -70,4 +70,14 @@ object PeriodDefaults {
         if (m !in 1..12 || d !in 1..31) return null
         return Triple(y, m - 1, d)
     }
+
+    fun isoToDmy(iso: String): String {
+        val clean = iso.take(AppConstants.Bounds.ISO_DATE_LEN)
+        val parts = clean.split(AppConstants.Format.DATE_SEPARATOR)
+        return if (parts.size == 3) {
+            "${parts[2]}${AppConstants.Network.SLASH}${parts[1]}${AppConstants.Network.SLASH}${parts[0]}"
+        } else {
+            clean
+        }
+    }
 }
