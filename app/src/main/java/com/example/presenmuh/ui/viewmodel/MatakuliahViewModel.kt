@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.MatakuliahDto
 import com.example.presenmuh.data.model.MatakuliahRequest
 import com.example.presenmuh.data.repository.ApiResult
@@ -64,17 +65,14 @@ class MatakuliahViewModel(
     fun saveMatakuliah(
         id: Int,
         nama: String,
-        semesterStr: String,
-        tahunAjaran: String,
-        sksStr: String,
-        dynamicFields: Map<String, String>?,
+        semester: Int,
+        tahunAwalStr: String,
+        tahunAkhirStr: String,
+        sks: Int,
+        deskripsi: String,
         onSaved: () -> Unit
     ) {
-        val smt = semesterStr.toIntOrNull()
-        val sks = sksStr.toIntOrNull()
-        val smtValid = smt != null && smt in AppConstants.Bounds.MIN_SEMESTER..AppConstants.Bounds.MAX_SEMESTER
-        val sksValid = sks != null && sks in AppConstants.Bounds.MIN_SKS..AppConstants.Bounds.MAX_SKS
-        if (nama.isBlank() || tahunAjaran.isBlank() || !smtValid || !sksValid) {
+        if (nama.isBlank()) {
             _uiState.update {
                 it.copy(
                     errorMessage = UiText.StringResource(
@@ -88,14 +86,56 @@ class MatakuliahViewModel(
             }
             return
         }
+        if (!ValidationHelpers.isLettersAndSpacesOnly(nama)) {
+            _uiState.update {
+                it.copy(errorMessage = UiText.StringResource(R.string.err_matakuliah_name_letters_only))
+            }
+            return
+        }
+        val cleanStart = tahunAwalStr.trim()
+        val cleanEnd = tahunAkhirStr.trim()
+        if (!ValidationHelpers.isValidAcademicYearPair(cleanStart, cleanEnd)) {
+            _uiState.update {
+                it.copy(errorMessage = UiText.StringResource(R.string.err_matakuliah_tahun_invalid))
+            }
+            return
+        }
+        val smtValid = semester in AppConstants.Bounds.MIN_SEMESTER..AppConstants.Bounds.MAX_SEMESTER
+        val sksValid = sks in AppConstants.Bounds.MIN_SKS..AppConstants.Bounds.MAX_SKS
+        if (!smtValid || !sksValid) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_matakuliah_validation_fmt,
+                        AppConstants.Bounds.MIN_SEMESTER,
+                        AppConstants.Bounds.MAX_SEMESTER,
+                        AppConstants.Bounds.MIN_SKS,
+                        AppConstants.Bounds.MAX_SKS
+                    )
+                )
+            }
+            return
+        }
+        if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_deskripsi_length_fmt,
+                        AppConstants.Bounds.MAX_DESKRIPSI_LENGTH
+                    )
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val tahunAjaran = "${cleanStart}${AppConstants.Format.ACADEMIC_YEAR_SEPARATOR}${cleanEnd}"
             val req = MatakuliahRequest(
-                namaMatakuliah = nama.trim(),
-                semester = smt!!,
-                tahunAjaran = tahunAjaran.trim(),
-                sks = sks!!,
-                dynamicFields = dynamicFields
+                namaMatakuliah = ValidationHelpers.normalizeName(nama),
+                semester = semester,
+                tahunAjaran = tahunAjaran,
+                sks = sks,
+                dynamicFields = ValidationHelpers.buildDeskripsiDynamicFields(deskripsi)
             )
             val res = if (id > 0) {
                 matakuliahRepository.updateMatakuliah(id, req)

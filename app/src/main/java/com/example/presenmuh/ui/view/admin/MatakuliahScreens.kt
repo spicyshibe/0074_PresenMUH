@@ -25,6 +25,7 @@ import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
@@ -210,12 +211,18 @@ fun MatakuliahFormScreen(
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val scrollState = rememberScrollState()
     val suggestedAcademicYear = remember { PeriodDefaults.defaultAcademicYear() }
+    val suggestedPair = remember(suggestedAcademicYear) {
+        ValidationHelpers.parseAcademicYearPair(suggestedAcademicYear)
+    }
+
     var nama by remember { mutableStateOf("") }
-    var smt by remember { mutableStateOf("") }
-    var tahunAjaran by remember(mkId) { mutableStateOf(if (mkId == 0) suggestedAcademicYear else "") }
-    var sks by remember { mutableStateOf("") }
-    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var semester by remember(mkId) { mutableStateOf(AppConstants.Bounds.DEFAULT_SEMESTER) }
+    var tahunAwal by remember(mkId) { mutableStateOf(if (mkId == 0) suggestedPair.first else "") }
+    var tahunAkhir by remember(mkId) { mutableStateOf(if (mkId == 0) suggestedPair.second else "") }
+    var sks by remember(mkId) { mutableStateOf(AppConstants.Bounds.DEFAULT_SKS) }
+    var deskripsi by remember { mutableStateOf("") }
     var showConfirmSave by remember { mutableStateOf(false) }
     var initialized by remember(mkId) { mutableStateOf(false) }
 
@@ -224,14 +231,22 @@ fun MatakuliahFormScreen(
         viewModel.loadDetail(mkId)
     }
 
+    LaunchedEffect(state.errorMessage) {
+        if (state.errorMessage != null) {
+            scrollState.animateScrollTo(0)
+        }
+    }
+
     LaunchedEffect(state.selected) {
         if (!initialized && mkId > 0 && state.selected != null) {
             val m = state.selected!!
             nama = m.namaMatakuliah
-            smt = m.semester.toString()
-            tahunAjaran = m.tahunAjaran
-            sks = m.sks.toString()
-            dynamicFields = m.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
+            semester = m.semester.coerceIn(AppConstants.Bounds.MIN_SEMESTER, AppConstants.Bounds.MAX_SEMESTER)
+            val pair = ValidationHelpers.parseAcademicYearPair(m.tahunAjaran)
+            tahunAwal = pair.first
+            tahunAkhir = pair.second
+            sks = m.sks.coerceIn(AppConstants.Bounds.MIN_SKS, AppConstants.Bounds.MAX_SKS)
+            deskripsi = ValidationHelpers.extractDeskripsi(m.dynamicFields)
             initialized = true
         }
     }
@@ -243,9 +258,8 @@ fun MatakuliahFormScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = Dimens.Space18)
-                .verticalScroll(rememberScrollState()),
+                .formImeScroll(innerPadding, scrollState)
+                .padding(horizontal = Dimens.Space18),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
@@ -256,44 +270,91 @@ fun MatakuliahFormScreen(
 
             ErrorBanner(state.errorMessage)
 
+            val namaError = if (nama.isNotBlank() && !ValidationHelpers.isLettersAndSpacesOnly(nama)) {
+                stringResource(R.string.err_matakuliah_name_letters_only)
+            } else null
             FigmaLabeledField(
                 label = stringResource(R.string.col_matakuliah),
                 value = nama,
                 onValueChange = { nama = it },
-                placeholder = stringResource(R.string.hint_nama_matakuliah)
-            )
-            FigmaLabeledField(
-                label = stringResource(R.string.col_smt),
-                value = smt,
-                onValueChange = { smt = it },
-                placeholder = stringResource(
-                    R.string.hint_smt_fmt,
-                    AppConstants.Bounds.MIN_SEMESTER,
-                    AppConstants.Bounds.MAX_SEMESTER
-                ),
-                keyboardType = KeyboardType.Number
-            )
-            FigmaLabeledField(
-                label = stringResource(R.string.label_tahun_ajaran),
-                value = tahunAjaran,
-                onValueChange = { tahunAjaran = it },
-                placeholder = stringResource(R.string.example_prefix_fmt, suggestedAcademicYear)
-            )
-            FigmaLabeledField(
-                label = stringResource(R.string.col_sks),
-                value = sks,
-                onValueChange = { sks = it },
-                placeholder = stringResource(
-                    R.string.hint_sks_fmt,
-                    AppConstants.Bounds.MIN_SKS,
-                    AppConstants.Bounds.MAX_SKS
-                ),
-                keyboardType = KeyboardType.Number
+                placeholder = stringResource(R.string.hint_nama_matakuliah),
+                errorText = namaError
             )
 
-            CollapsibleDynamicFieldsSection(
-                fields = dynamicFields,
-                onFieldsChange = { dynamicFields = it }
+            FigmaNumberStepperField(
+                label = stringResource(R.string.col_smt),
+                value = semester,
+                minValue = AppConstants.Bounds.MIN_SEMESTER,
+                maxValue = AppConstants.Bounds.MAX_SEMESTER,
+                onValueChange = { semester = it }
+            )
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.label_tahun_ajaran),
+                    fontSize = Dimens.TextMd,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurpleInk,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FigmaLabeledField(
+                        label = stringResource(R.string.label_tahun_awal),
+                        value = tahunAwal,
+                        onValueChange = { input ->
+                            val clean = input.filter(Char::isDigit).take(AppConstants.Bounds.YEAR_DIGITS_LEN)
+                            tahunAwal = clean
+                            if (clean.length == AppConstants.Bounds.YEAR_DIGITS_LEN) {
+                                clean.toIntOrNull()?.let { y ->
+                                    if (y < AppConstants.Bounds.MAX_ACADEMIC_YEAR) {
+                                        tahunAkhir = (y + 1).toString()
+                                    }
+                                }
+                            }
+                        },
+                        placeholder = stringResource(R.string.hint_tahun_example_fmt, suggestedPair.first),
+                        keyboardType = KeyboardType.Number,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = AppConstants.Format.ACADEMIC_YEAR_SEPARATOR,
+                        fontSize = Dimens.TextSubtitle,
+                        fontWeight = FontWeight.Bold,
+                        color = PurpleInk,
+                        modifier = Modifier.padding(top = Dimens.Space20)
+                    )
+                    FigmaLabeledField(
+                        label = stringResource(R.string.label_tahun_akhir),
+                        value = tahunAkhir,
+                        onValueChange = { input ->
+                            tahunAkhir = input.filter(Char::isDigit).take(AppConstants.Bounds.YEAR_DIGITS_LEN)
+                        },
+                        placeholder = stringResource(R.string.hint_tahun_example_fmt, suggestedPair.second),
+                        keyboardType = KeyboardType.Number,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            FigmaNumberStepperField(
+                label = stringResource(R.string.col_sks),
+                value = sks,
+                minValue = AppConstants.Bounds.MIN_SKS,
+                maxValue = AppConstants.Bounds.MAX_SKS,
+                onValueChange = { sks = it }
+            )
+
+            val deskripsiErr = if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+                stringResource(R.string.err_deskripsi_length_fmt, AppConstants.Bounds.MAX_DESKRIPSI_LENGTH)
+            } else null
+            FigmaDeskripsiField(
+                value = deskripsi,
+                onValueChange = { deskripsi = it },
+                errorText = deskripsiErr
             )
 
             Spacer(Modifier.height(Dimens.SpaceSm))
@@ -318,10 +379,11 @@ fun MatakuliahFormScreen(
                 viewModel.saveMatakuliah(
                     id = mkId,
                     nama = nama,
-                    semesterStr = smt,
-                    tahunAjaran = tahunAjaran,
-                    sksStr = sks,
-                    dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                    semester = semester,
+                    tahunAwalStr = tahunAwal,
+                    tahunAkhirStr = tahunAkhir,
+                    sks = sks,
+                    deskripsi = deskripsi,
                     onSaved = onNavigateBack
                 )
             },
@@ -369,8 +431,9 @@ fun MatakuliahDetailScreen(
                         stringResource(R.string.col_matakuliah) to m.namaMatakuliah,
                         stringResource(R.string.col_smt) to m.semester.toString(),
                         stringResource(R.string.label_tahun_ajaran) to m.tahunAjaran,
-                        stringResource(R.string.col_sks) to m.sks.toString()
-                    ) + (m.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList())
+                        stringResource(R.string.col_sks) to m.sks.toString(),
+                        stringResource(R.string.label_deskripsi) to ValidationHelpers.extractDeskripsi(m.dynamicFields)
+                    )
                     FigmaDetailCard(rows = rows)
                     Spacer(Modifier.height(Dimens.Space24))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
