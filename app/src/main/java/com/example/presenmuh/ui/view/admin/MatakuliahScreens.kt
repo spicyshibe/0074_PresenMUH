@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.presenmuh.data.local.ContentUriHelper
+import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
@@ -204,9 +205,10 @@ fun MatakuliahFormScreen(
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val suggestedAcademicYear = remember { PeriodDefaults.defaultAcademicYear() }
     var nama by remember { mutableStateOf("") }
     var smt by remember { mutableStateOf("") }
-    var tahunAjaran by remember { mutableStateOf("2025/2026") }
+    var tahunAjaran by remember(mkId) { mutableStateOf(if (mkId == 0) suggestedAcademicYear else "") }
     var sks by remember { mutableStateOf("") }
     var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var showConfirmSave by remember { mutableStateOf(false) }
@@ -266,7 +268,7 @@ fun MatakuliahFormScreen(
                 label = "Tahun Ajaran",
                 value = tahunAjaran,
                 onValueChange = { tahunAjaran = it },
-                placeholder = "Contoh: 2025/2026"
+                placeholder = "Contoh: $suggestedAcademicYear"
             )
             FigmaLabeledField(
                 label = "SKS",
