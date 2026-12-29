@@ -219,6 +219,28 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun attendanceDateValidationRejectsUnreasonableAndFutureDates() {
+        val today = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 30, 9, 0, 0) }
+        assertEquals("2025-12-30" to "2026-12-30", PeriodDefaults.attendanceDateBoundsIso(today))
+
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("1978-05-10", today))
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("10/05/1978", today))
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("2025-12-29", today))
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("2026-12-31", today))
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("2099-01-01", today))
+        assertFalse(PeriodDefaults.isAttendanceDateReasonable("2026-02-30", today))
+
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("2025-12-30", today))
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("2026-10-05", today))
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("2026-12-30", today))
+        assertTrue(PeriodDefaults.isAttendanceDateReasonable("30/12/2026", today))
+
+        val (initialCal, minMillis, maxMillis) = PeriodDefaults.attendancePickerInit("1978-05-10", today)
+        assertTrue(initialCal.timeInMillis in minMillis..maxMillis)
+        assertEquals(2026, initialCal.get(Calendar.YEAR))
+    }
+
+    @Test
     fun fetchAllPagesAggregatesMultiPageResponsesAndStopsAtTotal() = runBlocking {
         var calls = 0
         val res = fetchAllPages(pageSize = 2, maxPages = 10) { page, _ ->
