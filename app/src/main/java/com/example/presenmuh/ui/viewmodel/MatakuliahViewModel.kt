@@ -2,11 +2,14 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.data.model.MatakuliahDto
 import com.example.presenmuh.data.model.MatakuliahRequest
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.MatakuliahRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,8 +21,8 @@ data class MatakuliahUiState(
     val list: List<MatakuliahDto> = emptyList(),
     val selected: MatakuliahDto? = null,
     val searchQuery: String = "",
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null
 )
 
 class MatakuliahViewModel(
@@ -69,9 +72,19 @@ class MatakuliahViewModel(
     ) {
         val smt = semesterStr.toIntOrNull()
         val sks = sksStr.toIntOrNull()
-        if (nama.isBlank() || tahunAjaran.isBlank() || smt == null || smt !in 1..14 || sks == null || sks !in 1..6) {
+        val smtValid = smt != null && smt in AppConstants.Bounds.MIN_SEMESTER..AppConstants.Bounds.MAX_SEMESTER
+        val sksValid = sks != null && sks in AppConstants.Bounds.MIN_SKS..AppConstants.Bounds.MAX_SKS
+        if (nama.isBlank() || tahunAjaran.isBlank() || !smtValid || !sksValid) {
             _uiState.update {
-                it.copy(errorMessage = "Matakuliah & Tahun Ajaran wajib diisi, SMT (1..14), SKS (1..6).")
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_matakuliah_validation_fmt,
+                        AppConstants.Bounds.MIN_SEMESTER,
+                        AppConstants.Bounds.MAX_SEMESTER,
+                        AppConstants.Bounds.MIN_SKS,
+                        AppConstants.Bounds.MAX_SKS
+                    )
+                )
             }
             return
         }
@@ -79,9 +92,9 @@ class MatakuliahViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val req = MatakuliahRequest(
                 namaMatakuliah = nama.trim(),
-                semester = smt,
+                semester = smt!!,
                 tahunAjaran = tahunAjaran.trim(),
-                sks = sks,
+                sks = sks!!,
                 dynamicFields = dynamicFields
             )
             val res = if (id > 0) {
@@ -91,7 +104,9 @@ class MatakuliahViewModel(
             }
             when (res) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Data matakuliah disimpan.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_matakuliah_saved))
+                    }
                     loadList()
                     onSaved()
                 }
@@ -105,7 +120,9 @@ class MatakuliahViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = matakuliahRepository.deleteMatakuliah(id)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Matakuliah dihapus.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_matakuliah_deleted))
+                    }
                     loadList()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }

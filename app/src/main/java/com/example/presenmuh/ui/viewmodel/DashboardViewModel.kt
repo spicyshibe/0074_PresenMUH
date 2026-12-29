@@ -2,11 +2,15 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConfig
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.model.AdminAttendanceSummaryDto
 import com.example.presenmuh.data.model.AsdosScheduleDto
 import com.example.presenmuh.data.model.ReminderDto
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.DashboardRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,16 +21,16 @@ data class AsdosDashboardUiState(
     val isLoading: Boolean = false,
     val schedules: List<AsdosScheduleDto> = emptyList(),
     val reminder: ReminderDto? = null,
-    val errorMessage: String? = null
+    val errorMessage: UiText? = null
 )
 
 data class AdminDashboardUiState(
     val isLoading: Boolean = false,
     val attendanceSummary: List<AdminAttendanceSummaryDto> = emptyList(),
-    val tarifInstruktur: Long = 100000L,
-    val tarifAsisten: Long = 75000L,
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    val tarifInstruktur: Long = AppConfig.defaultTarifInstruktur,
+    val tarifAsisten: Long = AppConfig.defaultTarifAsisten,
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null
 )
 
 class DashboardViewModel(
@@ -69,8 +73,10 @@ class DashboardViewModel(
                         it.copy(
                             isLoading = false,
                             attendanceSummary = res.data.attendanceSummary,
-                            tarifInstruktur = map["INSTRUKTUR"]?.nominalPerPertemuan ?: it.tarifInstruktur,
-                            tarifAsisten = map["ASISTEN"]?.nominalPerPertemuan ?: it.tarifAsisten
+                            tarifInstruktur = map[AppConstants.TeacherStatus.INSTRUKTUR]?.nominalPerPertemuan
+                                ?: it.tarifInstruktur,
+                            tarifAsisten = map[AppConstants.TeacherStatus.ASISTEN]?.nominalPerPertemuan
+                                ?: it.tarifAsisten
                         )
                     }
                 }
@@ -82,22 +88,33 @@ class DashboardViewModel(
     }
 
     fun updateTarif(status: String, nominalText: String) {
-        val digitsOnly = nominalText.replace(".", "").replace(",", "").replace("Rp", "").trim()
+        val digitsOnly = nominalText
+            .filter { it.isDigit() }
+            .trim()
         val parsed = digitsOnly.toLongOrNull()
         if (parsed == null || parsed < 0L) {
-            _adminState.update { it.copy(errorMessage = "Nominal gaji $status tidak valid.") }
+            _adminState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_tarif_invalid_fmt, status)) }
             return
         }
         viewModelScope.launch {
             _adminState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
             when (val res = dashboardRepository.updateTarifGaji(status, parsed)) {
                 is ApiResult.Success -> {
+                    val displayStatus = status.lowercase().replaceFirstChar { c -> c.uppercase() }
                     _adminState.update { st ->
                         st.copy(
                             isLoading = false,
-                            tarifInstruktur = if (status.equals("INSTRUKTUR", true)) res.data.nominalPerPertemuan else st.tarifInstruktur,
-                            tarifAsisten = if (status.equals("ASISTEN", true)) res.data.nominalPerPertemuan else st.tarifAsisten,
-                            successMessage = "Tarif Gaji ${status.lowercase().replaceFirstChar { c -> c.uppercase() }} berhasil disimpan."
+                            tarifInstruktur = if (status.equals(AppConstants.TeacherStatus.INSTRUKTUR, true)) {
+                                res.data.nominalPerPertemuan
+                            } else {
+                                st.tarifInstruktur
+                            },
+                            tarifAsisten = if (status.equals(AppConstants.TeacherStatus.ASISTEN, true)) {
+                                res.data.nominalPerPertemuan
+                            } else {
+                                st.tarifAsisten
+                            },
+                            successMessage = UiText.StringResource(R.string.msg_tarif_saved_fmt, displayStatus)
                         )
                     }
                 }

@@ -2,6 +2,8 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.JadwalRequest
@@ -11,6 +13,7 @@ import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.MatakuliahRepository
 import com.example.presenmuh.data.repository.UserRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,8 +28,8 @@ data class JadwalUiState(
     val instrukturOptions: List<UserDto> = emptyList(),
     val asistenOptions: List<UserDto> = emptyList(),
     val searchQuery: String = "",
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null
 )
 
 class JadwalViewModel(
@@ -70,10 +73,10 @@ class JadwalViewModel(
                 is ApiResult.Success -> _uiState.update { it.copy(matakuliahOptions = mkRes.data) }
                 is ApiResult.Error -> _uiState.update { it.copy(errorMessage = mkRes.message) }
             }
-            when (val uRes = userRepository.listUsers(role = "ASDOS_INSTRUKTUR")) {
+            when (val uRes = userRepository.listUsers(role = AppConstants.Roles.ASDOS_INSTRUKTUR)) {
                 is ApiResult.Success -> {
-                    val inst = uRes.data.filter { it.status == "INSTRUKTUR" }
-                    val asis = uRes.data.filter { it.status == "ASISTEN" }
+                    val inst = uRes.data.filter { it.status == AppConstants.TeacherStatus.INSTRUKTUR }
+                    val asis = uRes.data.filter { it.status == AppConstants.TeacherStatus.ASISTEN }
                     _uiState.update { it.copy(instrukturOptions = inst, asistenOptions = asis) }
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(errorMessage = uRes.message) }
@@ -103,13 +106,13 @@ class JadwalViewModel(
         onSaved: () -> Unit
     ) {
         if (idMatakuliah == null || idMatakuliah <= 0 || hari.isBlank() || jamMasuk.isBlank() || jamKeluar.isBlank() || ruangan.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Hari, Mata Kuliah, Jam masuk, Jam keluar, dan Ruangan wajib diisi.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_jadwal_required)) }
             return
         }
-        val cleanMasuk = jamMasuk.take(5)
-        val cleanKeluar = jamKeluar.take(5)
+        val cleanMasuk = jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+        val cleanKeluar = jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
         if (cleanKeluar <= cleanMasuk) {
-            _uiState.update { it.copy(errorMessage = "Jam keluar harus lebih besar dari Jam masuk.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_jadwal_time_order)) }
             return
         }
         viewModelScope.launch {
@@ -132,7 +135,9 @@ class JadwalViewModel(
             }
             when (res) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Jadwal mengajar berhasil disimpan.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_jadwal_saved))
+                    }
                     loadJadwal()
                     onSaved()
                 }
@@ -146,7 +151,9 @@ class JadwalViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = jadwalRepository.deleteJadwal(jadwalId)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Jadwal berhasil dihapus.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_jadwal_deleted))
+                    }
                     loadJadwal()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }

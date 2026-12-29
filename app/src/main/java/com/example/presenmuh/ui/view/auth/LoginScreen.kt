@@ -91,7 +91,7 @@ fun LoginScreen(
 
                 Spacer(Modifier.height(26.dp))
                 ErrorBanner(state.errorMessage)
-                if (!state.errorMessage.isNullOrBlank()) Spacer(Modifier.height(12.dp))
+                if (state.errorMessage != null) Spacer(Modifier.height(12.dp))
 
                 FigmaLabeledField(
                     label = "Username",

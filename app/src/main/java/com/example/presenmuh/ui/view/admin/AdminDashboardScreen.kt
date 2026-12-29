@@ -74,20 +74,8 @@ fun AdminDashboardScreen(
             FigmaScreenHeader(title = "Presensi Kehadiran Instruktur/Asdos")
 
             ErrorBanner(state.errorMessage)
-            if (!state.successMessage.isNullOrBlank()) {
-                Surface(
-                    color = BadgeActiveBg,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = state.successMessage!!,
-                        color = BadgeActiveText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+            SuccessBanner(state.successMessage)
+            if (state.successMessage != null) {
                 Spacer(Modifier.height(10.dp))
             }
 

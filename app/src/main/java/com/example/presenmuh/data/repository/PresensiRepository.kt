@@ -1,8 +1,10 @@
 package com.example.presenmuh.data.repository
 
+import com.example.presenmuh.R
 import com.example.presenmuh.data.model.PresensiDto
 import com.example.presenmuh.data.model.PresensiRequest
 import com.example.presenmuh.data.network.ApiService
+import com.example.presenmuh.ui.common.UiText
 
 class PresensiRepository(private val apiService: ApiService) {
 
@@ -17,17 +19,24 @@ class PresensiRepository(private val apiService: ApiService) {
         }
 
     suspend fun getPresensi(id: Int): ApiResult<PresensiDto> = safeApiCall {
-        apiService.getPresensiById(id).data ?: throw IllegalStateException("Data presensi tidak ditemukan.")
+        apiService.getPresensiById(id).data
+            ?: throw UiTextException(UiText.StringResource(R.string.err_presensi_not_found))
     }
 
     suspend fun createPresensi(request: PresensiRequest): ApiResult<PresensiDto> = safeApiCall {
         val resp = apiService.createPresensi(request)
-        resp.data ?: throw IllegalStateException(resp.message ?: "Gagal menyimpan presensi.")
+        resp.data ?: throw UiTextException(
+            resp.message?.takeIf { it.isNotBlank() }?.let(UiText::DynamicString)
+                ?: UiText.StringResource(R.string.err_presensi_create)
+        )
     }
 
     suspend fun updatePresensi(id: Int, request: PresensiRequest): ApiResult<PresensiDto> = safeApiCall {
         val resp = apiService.updatePresensi(id, request)
-        resp.data ?: throw IllegalStateException(resp.message ?: "Gagal memperbarui presensi.")
+        resp.data ?: throw UiTextException(
+            resp.message?.takeIf { it.isNotBlank() }?.let(UiText::DynamicString)
+                ?: UiText.StringResource(R.string.err_presensi_update)
+        )
     }
 
     suspend fun deletePresensi(id: Int): ApiResult<Unit> = safeApiCall {

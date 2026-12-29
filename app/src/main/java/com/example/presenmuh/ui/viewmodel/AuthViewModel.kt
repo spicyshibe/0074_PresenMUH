@@ -2,9 +2,12 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.SessionManager
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.AuthRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +16,7 @@ import kotlinx.coroutines.launch
 
 data class AuthUiState(
     val isLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val authenticatedRole: String? = null,
     val serverBaseUrl: String = ""
 )
@@ -53,11 +56,13 @@ class AuthViewModel(
 
     fun updateServerBaseUrl(url: String) {
         val clean = url.trim()
-        if (clean.startsWith("http://") || clean.startsWith("https://")) {
+        if (clean.startsWith(AppConstants.Network.SCHEME_HTTP) ||
+            clean.startsWith(AppConstants.Network.SCHEME_HTTPS)
+        ) {
             sessionManager.setBaseUrl(clean)
             _uiState.update { it.copy(serverBaseUrl = sessionManager.getBaseUrl(), errorMessage = null) }
         } else {
-            _uiState.update { it.copy(errorMessage = "URL server harus diawali http:// atau https://") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_server_url_scheme)) }
         }
     }
 
@@ -67,7 +72,7 @@ class AuthViewModel(
 
     fun login(username: String, password: String) {
         if (username.isBlank() || password.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Username dan password wajib diisi.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_login_empty)) }
             return
         }
         viewModelScope.launch {
@@ -89,7 +94,7 @@ class AuthViewModel(
                             it.copy(
                                 isLoading = false,
                                 authenticatedRole = null,
-                                errorMessage = "Peran akun '$role' tidak didukung oleh aplikasi."
+                                errorMessage = UiText.StringResource(R.string.err_role_unsupported_fmt, role)
                             )
                         }
                     }

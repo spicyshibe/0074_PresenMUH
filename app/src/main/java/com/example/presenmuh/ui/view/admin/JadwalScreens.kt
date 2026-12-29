@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.JadwalViewModel
@@ -43,7 +44,7 @@ fun ManageJadwalScreen(
     var deleteId by remember { mutableStateOf<Int?>(null) }
     var showCsvDialog by remember { mutableStateOf(false) }
     var pickedCsv by remember { mutableStateOf<PickedFilePayload?>(null) }
-    var csvLocalError by remember { mutableStateOf<String?>(null) }
+    var csvLocalError by remember { mutableStateOf<UiText?>(null) }
 
     val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -52,7 +53,7 @@ fun ManageJadwalScreen(
                     pickedCsv = it
                     csvLocalError = null
                 }
-                .onFailure { csvLocalError = it.message }
+                .onFailure { csvLocalError = it.message?.let(UiText::DynamicString) }
         }
     }
 
@@ -83,10 +84,8 @@ fun ManageJadwalScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 ErrorBanner(csvLocalError ?: state.errorMessage)
-                if (!state.successMessage.isNullOrBlank()) {
-                    Surface(color = BadgeActiveBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(state.successMessage!!, color = BadgeActiveText, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
-                    }
+                SuccessBanner(state.successMessage)
+                if (state.successMessage != null) {
                     Spacer(Modifier.height(8.dp))
                 }
 

@@ -2,6 +2,7 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
 import com.example.presenmuh.data.local.FileExportManager
 import com.example.presenmuh.data.local.LocalReportFile
 import com.example.presenmuh.data.local.PeriodDefaults
@@ -9,6 +10,7 @@ import com.example.presenmuh.data.model.RekapArsipDto
 import com.example.presenmuh.data.model.RekapGajiRowDto
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.RekapRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,8 +25,8 @@ data class RekapGajiUiState(
     val rows: List<RekapGajiRowDto> = emptyList(),
     val grandTotal: Long = 0L,
     val arsipList: List<RekapArsipDto> = emptyList(),
-    val errorMessage: String? = null,
-    val successMessage: String? = null,
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null,
     val lastExportedFile: LocalReportFile? = null
 )
 
@@ -63,7 +65,7 @@ class RekapViewModel(
         query: String = _uiState.value.searchQuery
     ) {
         if (bulanAkhir < bulanAwal) {
-            _uiState.update { it.copy(errorMessage = "Bulan akhir tidak boleh lebih kecil dari Bulan awal.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_rekap_range)) }
             return
         }
         viewModelScope.launch {
@@ -98,7 +100,7 @@ class RekapViewModel(
         viewModelScope.launch {
             when (val res = rekapRepository.deleteArsip(id)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(successMessage = "Arsip cetak dihapus.") }
+                    _uiState.update { it.copy(successMessage = UiText.StringResource(R.string.msg_arsip_deleted)) }
                     loadArsip()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(errorMessage = res.message) }
@@ -109,7 +111,7 @@ class RekapViewModel(
     fun cetakAndExport(asPdf: Boolean, onExported: (LocalReportFile) -> Unit) {
         val state = _uiState.value
         if (state.rows.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Tidak ada data kehadiran pada rentang bulan terpilih untuk dicetak.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_rekap_empty_export)) }
             return
         }
         viewModelScope.launch {
@@ -134,13 +136,21 @@ class RekapViewModel(
                     it.copy(
                         isLoading = false,
                         lastExportedFile = file,
-                        successMessage = "Berhasil ekspor ${file.name} ke penyimpanan aplikasi."
+                        successMessage = UiText.StringResource(R.string.msg_export_saved_fmt, file.name)
                     )
                 }
                 loadArsip()
                 onExported(file)
             }.onFailure { err ->
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Gagal ekspor file: ${err.message}") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = UiText.StringResource(
+                            R.string.err_export_failed_fmt,
+                            err.message.orEmpty()
+                        )
+                    )
+                }
             }
         }
     }

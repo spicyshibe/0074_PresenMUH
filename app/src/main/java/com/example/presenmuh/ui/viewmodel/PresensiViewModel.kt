@@ -2,12 +2,15 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.PresensiDto
 import com.example.presenmuh.data.model.PresensiRequest
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.PresensiRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,8 +23,8 @@ data class PresensiUiState(
     val selected: PresensiDto? = null,
     val scheduleOptions: List<JadwalDto> = emptyList(),
     val searchQuery: String = "",
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null
 )
 
 class PresensiViewModel(
@@ -75,16 +78,16 @@ class PresensiViewModel(
         }
     }
 
-    fun validateTimeRange(selectedSchedule: JadwalDto?, jamMasuk: String, jamKeluar: String): String? {
-        if (!jamMasuk.matches(Regex("^\\d{2}:\\d{2}$")) || !jamKeluar.matches(Regex("^\\d{2}:\\d{2}$"))) {
-            return "Format Jam masuk dan Jam keluar harus HH:mm."
+    fun validateTimeRange(selectedSchedule: JadwalDto?, jamMasuk: String, jamKeluar: String): UiText? {
+        if (!jamMasuk.matches(AppConstants.Format.TIME_REGEX) || !jamKeluar.matches(AppConstants.Format.TIME_REGEX)) {
+            return UiText.StringResource(R.string.err_presensi_time_format)
         }
-        val minJadwal = selectedSchedule?.jamMasuk?.take(5)
+        val minJadwal = selectedSchedule?.jamMasuk?.take(AppConstants.Bounds.TIME_HH_MM_LEN)
         if (!minJadwal.isNullOrBlank() && jamMasuk < minJadwal) {
-            return "Jam masuk tidak boleh kurang dari jam jadwal ($minJadwal WIB)."
+            return UiText.StringResource(R.string.err_presensi_min_start_fmt, minJadwal)
         }
         if (jamKeluar <= jamMasuk) {
-            return "Jam keluar harus lebih besar dari Jam masuk."
+            return UiText.StringResource(R.string.err_presensi_time_order)
         }
         return null
     }
@@ -100,7 +103,7 @@ class PresensiViewModel(
         onSaved: () -> Unit
     ) {
         if (selectedSchedule == null || tanggalIsoOrDmy.isBlank() || materi.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Tanggal, MK (Jadwal), Materi, Jam masuk, dan Jam keluar wajib diisi.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_presensi_required)) }
             return
         }
         val timeErr = validateTimeRange(selectedSchedule, jamMasuk, jamKeluar)
@@ -125,7 +128,9 @@ class PresensiViewModel(
             }
             when (res) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Presensi berhasil disimpan.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_presensi_saved))
+                    }
                     loadPresensi()
                     onSaved()
                 }
@@ -139,7 +144,9 @@ class PresensiViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = presensiRepository.deletePresensi(presensiId)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Presensi berhasil dihapus.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_presensi_deleted))
+                    }
                     loadPresensi()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }

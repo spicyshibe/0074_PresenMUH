@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.theme.*
 
 @Composable
@@ -121,18 +122,40 @@ fun EmptyStateView(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ErrorBanner(message: String?, modifier: Modifier = Modifier) {
-    if (message.isNullOrBlank()) return
+fun ErrorBanner(message: UiText?, modifier: Modifier = Modifier) {
+    if (message == null) return
+    val text = message.asString()
+    if (text.isBlank()) return
     Card(
         colors = CardDefaults.cardColors(containerColor = BadgeDangerBg),
         modifier = modifier.fillMaxWidth()
     ) {
         Text(
-            text = message,
+            text = text,
             color = BadgeDangerText,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(12.dp)
+            modifier = Modifier.padding(Dimens.Space12)
+        )
+    }
+}
+
+@Composable
+fun SuccessBanner(message: UiText?, modifier: Modifier = Modifier) {
+    if (message == null) return
+    val text = message.asString()
+    if (text.isBlank()) return
+    Surface(
+        color = BadgeActiveBg,
+        shape = RoundedCornerShape(Dimens.RadiusField),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            color = BadgeActiveText,
+            fontSize = Dimens.TextSm,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(Dimens.Space10)
         )
     }
 }

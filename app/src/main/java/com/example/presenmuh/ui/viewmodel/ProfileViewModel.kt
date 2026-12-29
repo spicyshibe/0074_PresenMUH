@@ -2,10 +2,13 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.data.model.UserDto
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.ProfileRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,8 +18,8 @@ import kotlinx.coroutines.launch
 data class ProfileUiState(
     val isLoading: Boolean = false,
     val user: UserDto? = null,
-    val errorMessage: String? = null,
-    val successMessage: String? = null
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null
 )
 
 class ProfileViewModel(
@@ -45,11 +48,18 @@ class ProfileViewModel(
         onSuccess: () -> Unit
     ) {
         if (nama.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Nama tidak boleh kosong.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_profile_name_blank)) }
             return
         }
-        if (password.isNotBlank() && password.length < 6) {
-            _uiState.update { it.copy(errorMessage = "Password baru minimal 6 karakter.") }
+        if (password.isNotBlank() && password.length < AppConstants.Bounds.MIN_PASSWORD_LENGTH) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_profile_password_min_fmt,
+                        AppConstants.Bounds.MIN_PASSWORD_LENGTH
+                    )
+                )
+            }
             return
         }
         viewModelScope.launch {
@@ -60,7 +70,7 @@ class ProfileViewModel(
                         it.copy(
                             isLoading = false,
                             user = res.data,
-                            successMessage = "Perubahan profil berhasil disimpan."
+                            successMessage = UiText.StringResource(R.string.msg_profile_saved)
                         )
                     }
                     onSuccess()

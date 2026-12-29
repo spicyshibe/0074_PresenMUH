@@ -204,10 +204,8 @@ fun RekapPerolehanGajiScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 ErrorBanner(state.errorMessage)
-                if (!state.successMessage.isNullOrBlank()) {
-                    Surface(color = BadgeActiveBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(state.successMessage!!, color = BadgeActiveText, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
-                    }
+                SuccessBanner(state.successMessage)
+                if (state.successMessage != null) {
                     Spacer(Modifier.height(8.dp))
                 }
 

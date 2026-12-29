@@ -29,6 +29,7 @@ import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.data.model.JadwalDto
+import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.DashboardViewModel
@@ -68,7 +69,7 @@ fun AsdosDashboardScreen(
         ) {
             FigmaScreenHeader(title = "Jadwal Asistensi")
             ErrorBanner(state.errorMessage)
-            if (!state.errorMessage.isNullOrBlank()) Spacer(Modifier.height(10.dp))
+            if (state.errorMessage != null) Spacer(Modifier.height(10.dp))
 
             if (state.isLoading && state.schedules.isEmpty()) {
                 LoadingBox()
@@ -203,7 +204,7 @@ fun AttendanceListScreen(
             )
             Spacer(Modifier.height(12.dp))
             ErrorBanner(state.errorMessage)
-            if (!state.errorMessage.isNullOrBlank()) Spacer(Modifier.height(8.dp))
+            if (state.errorMessage != null) Spacer(Modifier.height(8.dp))
 
             if (state.isLoading && state.list.isEmpty()) {
                 LoadingBox()
@@ -646,7 +647,7 @@ fun ProfileEditScreen(
     var pickedPhoto by remember { mutableStateOf<PickedFilePayload?>(null) }
     var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var showConfirmSave by remember { mutableStateOf(false) }
-    var localError by remember { mutableStateOf<String?>(null) }
+    var localError by remember { mutableStateOf<UiText?>(null) }
     var initialized by remember { mutableStateOf(false) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -656,7 +657,7 @@ fun ProfileEditScreen(
                     pickedPhoto = it
                     localError = null
                 }
-                .onFailure { localError = it.message }
+                .onFailure { localError = it.message?.let(UiText::DynamicString) }
         }
     }
 

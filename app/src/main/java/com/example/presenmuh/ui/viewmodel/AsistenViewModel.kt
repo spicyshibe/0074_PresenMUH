@@ -2,11 +2,14 @@ package com.example.presenmuh.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.data.model.*
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.JadwalRepository
 import com.example.presenmuh.data.repository.UserRepository
+import com.example.presenmuh.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,8 +22,8 @@ data class PenggunaUiState(
     val selectedUser: UserDto? = null,
     val scheduleOptions: List<JadwalDto> = emptyList(),
     val searchQuery: String = "",
-    val errorMessage: String? = null,
-    val successMessage: String? = null,
+    val errorMessage: UiText? = null,
+    val successMessage: UiText? = null,
     val oneTimeCredentials: List<GeneratedCredentialDto> = emptyList()
 )
 
@@ -40,7 +43,7 @@ class AsistenViewModel(
     fun loadUsers(query: String = _uiState.value.searchQuery) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val res = userRepository.listUsers(role = "ASDOS_INSTRUKTUR", query = query)) {
+            when (val res = userRepository.listUsers(role = AppConstants.Roles.ASDOS_INSTRUKTUR, query = query)) {
                 is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, users = res.data) }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
             }
@@ -86,11 +89,18 @@ class AsistenViewModel(
         onCreatedOrUpdated: () -> Unit
     ) {
         if (nama.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Nama pengguna wajib diisi.") }
+            _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_user_name_blank)) }
             return
         }
-        if (customPassword.isNotBlank() && customPassword.length < 6) {
-            _uiState.update { it.copy(errorMessage = "Password opsional minimal 6 karakter.") }
+        if (customPassword.isNotBlank() && customPassword.length < AppConstants.Bounds.MIN_PASSWORD_LENGTH) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_user_password_min_fmt,
+                        AppConstants.Bounds.MIN_PASSWORD_LENGTH
+                    )
+                )
+            }
             return
         }
         viewModelScope.launch {
@@ -106,7 +116,9 @@ class AsistenViewModel(
             if (userId > 0) {
                 when (val res = userRepository.updateUser(userId, req)) {
                     is ApiResult.Success -> {
-                        _uiState.update { it.copy(isLoading = false, successMessage = "Pengguna berhasil diperbarui.") }
+                        _uiState.update {
+                            it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_user_updated))
+                        }
                         loadUsers()
                         onCreatedOrUpdated()
                     }
@@ -119,7 +131,7 @@ class AsistenViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                successMessage = "Akun ${res.data.user.nama} berhasil dibuat.",
+                                successMessage = UiText.StringResource(R.string.msg_user_created_fmt, res.data.user.nama),
                                 oneTimeCredentials = creds
                             )
                         }
@@ -137,7 +149,9 @@ class AsistenViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = userRepository.deleteUser(userId)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isLoading = false, successMessage = "Akun pengguna dihapus.") }
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = UiText.StringResource(R.string.msg_user_deleted))
+                    }
                     loadUsers()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
