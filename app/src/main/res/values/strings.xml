@@ -361,6 +361,7 @@
     <string name="err_presensi_time_format">Format Jam masuk dan Jam keluar harus HH:mm.</string>
     <string name="err_presensi_min_start_fmt">Jam masuk tidak boleh kurang dari jam jadwal (%1$s WIB).</string>
     <string name="err_presensi_time_order">Jam keluar harus lebih besar dari Jam masuk.</string>
+    <string name="err_presensi_date_out_of_range_fmt">Tanggal presensi tidak masuk akal. Pilih tanggal antara %1$s sampai %2$s.</string>
     <string name="err_presensi_required">Tanggal, MK (Jadwal), Materi, Jam masuk, dan Jam keluar wajib diisi.</string>
     <string name="msg_presensi_saved">Presensi berhasil disimpan.</string>
     <string name="msg_presensi_deleted">Presensi berhasil dihapus.</string>
