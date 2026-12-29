@@ -75,4 +75,88 @@ object PeriodDefaults {
             clean
         }
     }
+
+    /**
+     * Normalizes either `YYYY-MM-DD` or `dd/MM/yyyy` into canonical `YYYY-MM-DD` after strict
+     * calendar validation, returning null for impossible dates (e.g. Feb 30).
+     */
+    fun normalizeToIsoDate(isoOrDmy: String): String? {
+        val clean = isoOrDmy.trim()
+        val parsed = if (clean.contains(AppConstants.Network.SLASH)) {
+            val parts = clean.split(AppConstants.Network.SLASH)
+            if (parts.size != 3) return null
+            val d = parts[0].toIntOrNull() ?: return null
+            val m = parts[1].toIntOrNull() ?: return null
+            val y = parts[2].toIntOrNull() ?: return null
+            Triple(y, m - 1, d)
+        } else {
+            parseIsoDate(clean) ?: return null
+        }
+        val check = Calendar.getInstance().apply {
+            isLenient = false
+            clear()
+            set(parsed.first, parsed.second, parsed.third)
+        }
+        return runCatching {
+            check.timeInMillis
+            formatIsoDate(parsed.first, parsed.second, parsed.third)
+        }.getOrNull()
+    }
+
+    /**
+     * Returns allowed `[minMillis, maxMillis]` attendance range dynamically anchored around
+     * [referenceCal]: up to `ATTENDANCE_LOOKBACK_YEARS` back through the end of today.
+     */
+    fun attendanceDateRange(referenceCal: Calendar = Calendar.getInstance()): Pair<Long, Long> {
+        val minCal = (referenceCal.clone() as Calendar).apply {
+            add(Calendar.YEAR, -AppConstants.Bounds.ATTENDANCE_LOOKBACK_YEARS)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val maxCal = (referenceCal.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }
+        return minCal.timeInMillis to maxCal.timeInMillis
+    }
+
+    fun attendanceDateBoundsIso(referenceCal: Calendar = Calendar.getInstance()): Pair<String, String> {
+        val (minMillis, maxMillis) = attendanceDateRange(referenceCal)
+        val minCal = (referenceCal.clone() as Calendar).apply { timeInMillis = minMillis }
+        val maxCal = (referenceCal.clone() as Calendar).apply { timeInMillis = maxMillis }
+        val minIso = formatIsoDate(minCal.get(Calendar.YEAR), minCal.get(Calendar.MONTH), minCal.get(Calendar.DAY_OF_MONTH))
+        val maxIso = formatIsoDate(maxCal.get(Calendar.YEAR), maxCal.get(Calendar.MONTH), maxCal.get(Calendar.DAY_OF_MONTH))
+        return minIso to maxIso
+    }
+
+    fun isAttendanceDateReasonable(
+        isoOrDmy: String,
+        referenceCal: Calendar = Calendar.getInstance()
+    ): Boolean {
+        val normalizedIso = normalizeToIsoDate(isoOrDmy) ?: return false
+        val (minIso, maxIso) = attendanceDateBoundsIso(referenceCal)
+        return normalizedIso in minIso..maxIso
+    }
+
+    fun attendancePickerInit(
+        currentIso: String,
+        referenceCal: Calendar = Calendar.getInstance()
+    ): Triple<Calendar, Long, Long> {
+        val (minMillis, maxMillis) = attendanceDateRange(referenceCal)
+        val parsed = parseIsoDate(currentIso)
+        val candidate = if (parsed != null) {
+            (referenceCal.clone() as Calendar).apply {
+                set(parsed.first, parsed.second, parsed.third, 12, 0, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+        } else {
+            referenceCal
+        }
+        val initialCal = if (candidate.timeInMillis in minMillis..maxMillis) candidate else referenceCal
+        return Triple(initialCal, minMillis, maxMillis)
+    }
 }

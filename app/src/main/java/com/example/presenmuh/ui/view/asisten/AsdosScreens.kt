@@ -326,18 +326,20 @@ fun AttendanceFormScreen(
     }
 
     val openDatePicker = {
-        val cal = Calendar.getInstance()
-        val parsed = PeriodDefaults.parseIsoDate(tanggalIso)
+        val (initialCal, minMillis, maxMillis) = PeriodDefaults.attendancePickerInit(tanggalIso)
         DatePickerDialog(
             context,
             { _, year, month, day ->
                 tanggalIso = PeriodDefaults.formatIsoDate(year, month, day)
                 presensiViewModel.clearMessages()
             },
-            parsed?.first ?: cal.get(Calendar.YEAR),
-            parsed?.second ?: cal.get(Calendar.MONTH),
-            parsed?.third ?: cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+            initialCal.get(Calendar.YEAR),
+            initialCal.get(Calendar.MONTH),
+            initialCal.get(Calendar.DAY_OF_MONTH)
+        ).apply {
+            datePicker.minDate = minMillis
+            datePicker.maxDate = maxMillis
+        }.show()
     }
 
     val openTimePicker: (Boolean) -> Unit = { isMasuk ->

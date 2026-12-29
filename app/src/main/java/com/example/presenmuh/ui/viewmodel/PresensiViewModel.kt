@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
+import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.PresensiDto
@@ -105,6 +106,19 @@ class PresensiViewModel(
     ) {
         if (selectedSchedule == null || tanggalIsoOrDmy.isBlank() || materi.isBlank()) {
             _uiState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_presensi_required)) }
+            return
+        }
+        if (!PeriodDefaults.isAttendanceDateReasonable(tanggalIsoOrDmy)) {
+            val (minIso, maxIso) = PeriodDefaults.attendanceDateBoundsIso()
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_presensi_date_out_of_range_fmt,
+                        PeriodDefaults.isoToDmy(minIso),
+                        PeriodDefaults.isoToDmy(maxIso)
+                    )
+                )
+            }
             return
         }
         val timeErr = validateTimeRange(selectedSchedule, jamMasuk, jamKeluar)
