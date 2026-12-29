@@ -84,8 +84,10 @@ object AppConstants {
     object Network {
         const val SCHEME_HTTP = "http://"
         const val SCHEME_HTTPS = "https://"
+        const val INVALID_USER_ID = -1
         const val HEADER_AUTHORIZATION = "Authorization"
         const val BEARER_PREFIX = "Bearer "
+        const val SLASH = "/"
         const val CONTENT_TYPE_JSON = "application/json; charset=utf-8"
         const val CONTENT_TYPE_TEXT_PLAIN = "text/plain; charset=utf-8"
         const val MEDIA_PART_FOTO = "foto"
@@ -99,6 +101,51 @@ object AppConstants {
         const val REFRESH_PATH_SUFFIX = "/api/auth/refresh-token"
         const val REFRESH_CALL_PATH = "api/auth/refresh-token"
         const val MAX_AUTH_RETRY_COUNT = 2
+    }
+
+    object Endpoints {
+        const val AUTH_LOGIN = "api/auth/login"
+        const val AUTH_REFRESH = "api/auth/refresh-token"
+        const val AUTH_LOGOUT = "api/auth/logout"
+        const val AUTH_ME = "api/auth/me"
+        const val DASHBOARD_ASDOS = "api/dashboard/asdos"
+        const val DASHBOARD_ADMIN = "api/dashboard/admin"
+        const val TARIF_GAJI = "api/tarif-gaji"
+        const val TARIF_GAJI_BY_STATUS = "api/tarif-gaji/{status}"
+        const val PROFILE = "api/profile"
+        const val USERS = "api/users"
+        const val USER_BY_ID = "api/users/{id}"
+        const val USERS_IMPORT_CSV = "api/users/import-csv"
+        const val MATAKULIAH = "api/matakuliah"
+        const val MATAKULIAH_BY_ID = "api/matakuliah/{id}"
+        const val MATAKULIAH_IMPORT_CSV = "api/matakuliah/import-csv"
+        const val JADWAL = "api/jadwal"
+        const val JADWAL_BY_ID = "api/jadwal/{id}"
+        const val JADWAL_IMPORT_CSV = "api/jadwal/import-csv"
+        const val PRESENSI = "api/presensi"
+        const val PRESENSI_BY_ID = "api/presensi/{id}"
+        const val REKAP_GAJI = "api/rekap/gaji"
+        const val REKAP_GAJI_CETAK = "api/rekap/gaji/cetak"
+        const val REKAP_GAJI_ARSIP = "api/rekap/gaji/arsip"
+        const val REKAP_GAJI_ARSIP_BY_ID = "api/rekap/gaji/{id}"
+    }
+
+    object Params {
+        const val ID = "id"
+        const val STATUS = "status"
+        const val ROLE = "role"
+        const val QUERY = "q"
+        const val PAGE = "page"
+        const val LIMIT = "limit"
+        const val USER_ID = "userId"
+        const val JADWAL_ID = "jadwalId"
+        const val BULAN_AWAL = "bulanAwal"
+        const val BULAN_AKHIR = "bulanAkhir"
+        const val PART_FOTO = "foto"
+        const val PART_NAMA = "nama"
+        const val PART_TELEGRAM_ID = "telegram_id"
+        const val PART_PASSWORD = "password"
+        const val PART_DYNAMIC_FIELDS = "dynamic_fields"
     }
 
     object Bounds {
@@ -125,9 +172,12 @@ object AppConstants {
         const val TIME_FORMAT = "%02d:%02d"
         const val YEAR_MONTH_FORMAT = "%04d-%02d"
         const val ISO_DATE_FORMAT = "%04d-%02d-%02d"
+        const val ACADEMIC_YEAR_FORMAT = "%d/%d"
         const val DECIMAL_ZERO_SUFFIX = ",00"
         const val EMPTY_DASH = "—"
         const val SHORT_DASH = "-"
+        const val DATE_SEPARATOR = "-"
+        const val TIME_SEPARATOR = ":"
         const val TIMEZONE_WIB_SUFFIX = "WIB"
         val LOCALE_INDONESIA: Locale = Locale.Builder().setLanguage("id").setRegion("ID").build()
     }

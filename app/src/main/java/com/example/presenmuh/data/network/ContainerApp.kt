@@ -1,6 +1,7 @@
 package com.example.presenmuh.data.network
 
 import android.content.Context
+import com.example.presenmuh.data.local.AppConfig
 import com.example.presenmuh.data.local.FileExportManager
 import com.example.presenmuh.data.local.SessionManager
 import com.example.presenmuh.data.repository.*
@@ -39,9 +40,9 @@ class ContainerDataApp(override val context: Context) : ContainerApp {
             level = HttpLoggingInterceptor.Level.BASIC
         }
         OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(25, TimeUnit.SECONDS)
-            .writeTimeout(25, TimeUnit.SECONDS)
+            .connectTimeout(AppConfig.httpConnectTimeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(AppConfig.httpReadTimeoutSeconds, TimeUnit.SECONDS)
+            .writeTimeout(AppConfig.httpWriteTimeoutSeconds, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(sessionManager))
             .authenticator(TokenAuthenticator(sessionManager))
             .addInterceptor(logging)

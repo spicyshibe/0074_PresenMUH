@@ -1,5 +1,6 @@
 package com.example.presenmuh.data.network
 
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.SessionManager
 import com.example.presenmuh.data.model.ApiResponse
 import com.example.presenmuh.data.model.AuthData
@@ -27,18 +28,18 @@ class TokenAuthenticator(
 
     override fun authenticate(route: Route?, response: Response): Request? {
         val path = response.request.url.encodedPath
-        if (path.endsWith("/api/auth/login") ||
-            path.endsWith("/api/auth/refresh-token")
+        if (path.endsWith(AppConstants.Network.LOGIN_PATH_SUFFIX) ||
+            path.endsWith(AppConstants.Network.REFRESH_PATH_SUFFIX)
         ) {
             return null
         }
 
-        if (responseCount(response) >= 2) {
+        if (responseCount(response) >= AppConstants.Network.MAX_AUTH_RETRY_COUNT) {
             return null
         }
 
-        val failedToken = response.request.header("Authorization")
-            ?.removePrefix("Bearer ")
+        val failedToken = response.request.header(AppConstants.Network.HEADER_AUTHORIZATION)
+            ?.removePrefix(AppConstants.Network.BEARER_PREFIX)
             ?.trim()
 
         synchronized(this) {
@@ -46,7 +47,7 @@ class TokenAuthenticator(
             // Another concurrent request already refreshed the token
             if (!latestToken.isNullOrBlank() && latestToken != failedToken) {
                 return response.request.newBuilder()
-                    .header("Authorization", "Bearer $latestToken")
+                    .header(AppConstants.Network.HEADER_AUTHORIZATION, "${AppConstants.Network.BEARER_PREFIX}$latestToken")
                     .build()
             }
 
@@ -60,7 +61,7 @@ class TokenAuthenticator(
             return if (newTokens != null) {
                 sessionManager.updateTokens(newTokens.accessToken, newTokens.refreshToken)
                 response.request.newBuilder()
-                    .header("Authorization", "Bearer ${newTokens.accessToken}")
+                    .header(AppConstants.Network.HEADER_AUTHORIZATION, "${AppConstants.Network.BEARER_PREFIX}${newTokens.accessToken}")
                     .build()
             } else {
                 sessionManager.clearSession()
@@ -71,9 +72,9 @@ class TokenAuthenticator(
 
     private fun executeRefreshSync(refreshToken: String): AuthData? {
         return try {
-            val url = "${sessionManager.getBaseUrl()}api/auth/refresh-token"
+            val url = "${sessionManager.getBaseUrl()}${AppConstants.Network.REFRESH_CALL_PATH}"
             val jsonBody = gson.toJson(RefreshTokenRequest(refreshToken))
-                .toRequestBody("application/json; charset=utf-8".toMediaType())
+                .toRequestBody(AppConstants.Network.CONTENT_TYPE_JSON.toMediaType())
             val req = Request.Builder()
                 .url(url)
                 .post(jsonBody)

@@ -1,5 +1,6 @@
 package com.example.presenmuh.data.model
 
+import com.example.presenmuh.data.local.AppConstants
 import com.google.gson.annotations.SerializedName
 
 data class AsdosScheduleDto(
@@ -14,15 +15,15 @@ data class AsdosScheduleDto(
     val semester: Int = 1,
     @SerializedName("tahun_ajaran") val tahunAjaran: String = "",
     val sks: Int = 2,
-    @SerializedName("peran_di_kelas") val peranDiKelas: String = "ASISTEN",
+    @SerializedName("peran_di_kelas") val peranDiKelas: String = AppConstants.TeacherStatus.ASISTEN,
     @SerializedName("sudah_presensi_hari_ini") val sudahPresensiHariIni: Boolean = false
 )
 
 data class ReminderDto(
     val type: String = "",
-    val title: String = "Pengingat",
+    val title: String = "",
     val message: String = "",
-    @SerializedName("action_label") val actionLabel: String = "OK",
+    @SerializedName("action_label") val actionLabel: String = "",
     @SerializedName("action_route") val actionRoute: String = "",
     @SerializedName("jadwal_id") val jadwalId: Int? = null,
     val matakuliah: String? = null,
@@ -51,7 +52,7 @@ data class AdminAttendanceSummaryDto(
     val status: String? = null,
     @SerializedName("id_jadwal") val idJadwal: Int = 0,
     val matakuliah: String = "",
-    val kelas: String = "-",
+    val kelas: String = AppConstants.Format.SHORT_DASH,
     @SerializedName("total_kehadiran") val totalKehadiran: Int = 0
 )
 

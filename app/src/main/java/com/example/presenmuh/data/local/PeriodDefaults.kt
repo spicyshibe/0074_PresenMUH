@@ -24,7 +24,7 @@ object PeriodDefaults {
 
         val startCal = (calendar.clone() as Calendar).apply {
             set(Calendar.DAY_OF_MONTH, 1)
-            add(Calendar.MONTH, -3)
+            add(Calendar.MONTH, -AppConstants.Bounds.LOOKBACK_MONTHS)
         }
         val startYear = startCal.get(Calendar.YEAR)
         val startMonth = startCal.get(Calendar.MONTH) + 1
@@ -40,14 +40,14 @@ object PeriodDefaults {
         val year = calendar.get(Calendar.YEAR)
         val month0 = calendar.get(Calendar.MONTH)
         val startYear = if (month0 >= Calendar.JULY) year else year - 1
-        return "$startYear/${startYear + 1}"
+        return String.format(Locale.US, AppConstants.Format.ACADEMIC_YEAR_FORMAT, startYear, startYear + 1)
     }
 
     fun formatYearMonth(year: Int, month1To12: Int): String =
-        String.format(Locale.US, "%04d-%02d", year, month1To12.coerceIn(1, 12))
+        String.format(Locale.US, AppConstants.Format.YEAR_MONTH_FORMAT, year, month1To12.coerceIn(1, 12))
 
     fun parseYearMonth(ym: String): Pair<Int, Int>? {
-        val parts = ym.trim().split("-")
+        val parts = ym.trim().split(AppConstants.Format.DATE_SEPARATOR)
         if (parts.size != 2) return null
         val y = parts[0].toIntOrNull() ?: return null
         val m = parts[1].toIntOrNull() ?: return null
@@ -56,13 +56,13 @@ object PeriodDefaults {
     }
 
     fun formatIsoDate(year: Int, month0Based: Int, dayOfMonth: Int): String =
-        String.format(Locale.US, "%04d-%02d-%02d", year, month0Based + 1, dayOfMonth)
+        String.format(Locale.US, AppConstants.Format.ISO_DATE_FORMAT, year, month0Based + 1, dayOfMonth)
 
     /**
      * Parses `"YYYY-MM-DD"` into `(year, month0Based, dayOfMonth)` for [android.app.DatePickerDialog].
      */
     fun parseIsoDate(iso: String): Triple<Int, Int, Int>? {
-        val parts = iso.trim().take(10).split("-")
+        val parts = iso.trim().take(AppConstants.Bounds.ISO_DATE_LEN).split(AppConstants.Format.DATE_SEPARATOR)
         if (parts.size != 3) return null
         val y = parts[0].toIntOrNull() ?: return null
         val m = parts[1].toIntOrNull() ?: return null

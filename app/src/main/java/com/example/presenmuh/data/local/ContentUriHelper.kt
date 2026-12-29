@@ -3,6 +3,7 @@ package com.example.presenmuh.data.local
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.example.presenmuh.R
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -29,7 +30,7 @@ object ContentUriHelper {
             }
             val mime = resolver.getType(uri) ?: defaultMime
             val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalStateException("Gagal membaca berkas yang dipilih.")
+                ?: throw IllegalStateException(context.getString(R.string.err_read_selected_file))
             PickedFilePayload(fileName = displayName, mimeType = mime, bytes = bytes)
         }
     }

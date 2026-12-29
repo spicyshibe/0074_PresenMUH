@@ -1,5 +1,6 @@
 package com.example.presenmuh.data.model
 
+import com.example.presenmuh.data.local.AppConstants
 import com.google.gson.annotations.SerializedName
 
 data class UserScheduleSummaryDto(
@@ -52,7 +53,7 @@ data class AuthData(
 
 data class UserMutationRequest(
     val nama: String,
-    val status: String = "ASISTEN",
+    val status: String = AppConstants.TeacherStatus.ASISTEN,
     @SerializedName("jadwal_ids") val jadwalIds: List<Int> = emptyList(),
     val username: String? = null,
     val password: String? = null,

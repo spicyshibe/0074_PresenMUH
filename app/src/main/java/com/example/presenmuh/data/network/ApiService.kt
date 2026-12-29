@@ -1,5 +1,6 @@
 package com.example.presenmuh.data.network
 
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.model.*
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -8,170 +9,170 @@ import retrofit2.http.*
 interface ApiService {
 
     // === Auth ===
-    @POST("api/auth/login")
+    @POST(AppConstants.Endpoints.AUTH_LOGIN)
     suspend fun login(@Body request: LoginRequest): ApiResponse<AuthData>
 
-    @POST("api/auth/refresh-token")
+    @POST(AppConstants.Endpoints.AUTH_REFRESH)
     suspend fun refreshToken(@Body request: RefreshTokenRequest): ApiResponse<AuthData>
 
-    @POST("api/auth/logout")
+    @POST(AppConstants.Endpoints.AUTH_LOGOUT)
     suspend fun logout(@Body request: RefreshTokenRequest): ApiResponse<Any>
 
-    @GET("api/auth/me")
+    @GET(AppConstants.Endpoints.AUTH_ME)
     suspend fun getMe(): ApiResponse<UserDto>
 
     // === Dashboard & Global Tarif Gaji ===
-    @GET("api/dashboard/asdos")
+    @GET(AppConstants.Endpoints.DASHBOARD_ASDOS)
     suspend fun getAsdosDashboard(): ApiResponse<AsdosDashboardData>
 
-    @GET("api/dashboard/admin")
+    @GET(AppConstants.Endpoints.DASHBOARD_ADMIN)
     suspend fun getAdminDashboard(): ApiResponse<AdminDashboardData>
 
-    @GET("api/tarif-gaji")
+    @GET(AppConstants.Endpoints.TARIF_GAJI)
     suspend fun listTarifGaji(): ApiResponse<List<TarifGajiDto>>
 
-    @PUT("api/tarif-gaji/{status}")
+    @PUT(AppConstants.Endpoints.TARIF_GAJI_BY_STATUS)
     suspend fun updateTarifGaji(
-        @Path("status") status: String,
+        @Path(AppConstants.Params.STATUS) status: String,
         @Body request: UpdateTarifRequest
     ): ApiResponse<TarifGajiDto>
 
     // === Profile ===
-    @GET("api/profile")
+    @GET(AppConstants.Endpoints.PROFILE)
     suspend fun getProfile(): ApiResponse<UserDto>
 
     @Multipart
-    @PUT("api/profile")
+    @PUT(AppConstants.Endpoints.PROFILE)
     suspend fun updateProfile(
         @Part foto: MultipartBody.Part? = null,
-        @Part("nama") nama: RequestBody? = null,
-        @Part("telegram_id") telegramId: RequestBody? = null,
-        @Part("password") password: RequestBody? = null,
-        @Part("dynamic_fields") dynamicFields: RequestBody? = null
+        @Part(AppConstants.Params.PART_NAMA) nama: RequestBody? = null,
+        @Part(AppConstants.Params.PART_TELEGRAM_ID) telegramId: RequestBody? = null,
+        @Part(AppConstants.Params.PART_PASSWORD) password: RequestBody? = null,
+        @Part(AppConstants.Params.PART_DYNAMIC_FIELDS) dynamicFields: RequestBody? = null
     ): ProfileUpdateResponse
 
     // === Users CRUDS + CSV (Admin) ===
-    @GET("api/users")
+    @GET(AppConstants.Endpoints.USERS)
     suspend fun listUsers(
-        @Query("status") status: String? = null,
-        @Query("role") role: String? = null,
-        @Query("q") q: String? = null,
-        @Query("page") page: Int? = null,
-        @Query("limit") limit: Int? = null
+        @Query(AppConstants.Params.STATUS) status: String? = null,
+        @Query(AppConstants.Params.ROLE) role: String? = null,
+        @Query(AppConstants.Params.QUERY) q: String? = null,
+        @Query(AppConstants.Params.PAGE) page: Int? = null,
+        @Query(AppConstants.Params.LIMIT) limit: Int? = null
     ): ApiResponse<List<UserDto>>
 
-    @GET("api/users/{id}")
-    suspend fun getUserById(@Path("id") id: Int): ApiResponse<UserDto>
+    @GET(AppConstants.Endpoints.USER_BY_ID)
+    suspend fun getUserById(@Path(AppConstants.Params.ID) id: Int): ApiResponse<UserDto>
 
-    @POST("api/users")
+    @POST(AppConstants.Endpoints.USERS)
     suspend fun createUser(@Body request: UserMutationRequest): UserCreateResponse
 
-    @PUT("api/users/{id}")
+    @PUT(AppConstants.Endpoints.USER_BY_ID)
     suspend fun updateUser(
-        @Path("id") id: Int,
+        @Path(AppConstants.Params.ID) id: Int,
         @Body request: UserMutationRequest
     ): ApiResponse<UserDto>
 
-    @DELETE("api/users/{id}")
-    suspend fun deleteUser(@Path("id") id: Int): ApiResponse<Any>
+    @DELETE(AppConstants.Endpoints.USER_BY_ID)
+    suspend fun deleteUser(@Path(AppConstants.Params.ID) id: Int): ApiResponse<Any>
 
     @Multipart
-    @POST("api/users/import-csv")
+    @POST(AppConstants.Endpoints.USERS_IMPORT_CSV)
     suspend fun importUsersCsv(@Part file: MultipartBody.Part): CsvImportResponse<UserDto>
 
     // === Matakuliah CRUDS + CSV (Admin) ===
-    @GET("api/matakuliah")
+    @GET(AppConstants.Endpoints.MATAKULIAH)
     suspend fun listMatakuliah(
-        @Query("q") q: String? = null,
-        @Query("page") page: Int? = null,
-        @Query("limit") limit: Int? = null
+        @Query(AppConstants.Params.QUERY) q: String? = null,
+        @Query(AppConstants.Params.PAGE) page: Int? = null,
+        @Query(AppConstants.Params.LIMIT) limit: Int? = null
     ): ApiResponse<List<MatakuliahDto>>
 
-    @GET("api/matakuliah/{id}")
-    suspend fun getMatakuliahById(@Path("id") id: Int): ApiResponse<MatakuliahDto>
+    @GET(AppConstants.Endpoints.MATAKULIAH_BY_ID)
+    suspend fun getMatakuliahById(@Path(AppConstants.Params.ID) id: Int): ApiResponse<MatakuliahDto>
 
-    @POST("api/matakuliah")
+    @POST(AppConstants.Endpoints.MATAKULIAH)
     suspend fun createMatakuliah(@Body request: MatakuliahRequest): ApiResponse<MatakuliahDto>
 
-    @PUT("api/matakuliah/{id}")
+    @PUT(AppConstants.Endpoints.MATAKULIAH_BY_ID)
     suspend fun updateMatakuliah(
-        @Path("id") id: Int,
+        @Path(AppConstants.Params.ID) id: Int,
         @Body request: MatakuliahRequest
     ): ApiResponse<MatakuliahDto>
 
-    @DELETE("api/matakuliah/{id}")
-    suspend fun deleteMatakuliah(@Path("id") id: Int): ApiResponse<Any>
+    @DELETE(AppConstants.Endpoints.MATAKULIAH_BY_ID)
+    suspend fun deleteMatakuliah(@Path(AppConstants.Params.ID) id: Int): ApiResponse<Any>
 
     @Multipart
-    @POST("api/matakuliah/import-csv")
+    @POST(AppConstants.Endpoints.MATAKULIAH_IMPORT_CSV)
     suspend fun importMatakuliahCsv(@Part file: MultipartBody.Part): CsvImportResponse<MatakuliahDto>
 
     // === Jadwal CRUDS + CSV ===
-    @GET("api/jadwal")
+    @GET(AppConstants.Endpoints.JADWAL)
     suspend fun listJadwal(
-        @Query("q") q: String? = null,
-        @Query("userId") userId: Int? = null,
-        @Query("page") page: Int? = null,
-        @Query("limit") limit: Int? = null
+        @Query(AppConstants.Params.QUERY) q: String? = null,
+        @Query(AppConstants.Params.USER_ID) userId: Int? = null,
+        @Query(AppConstants.Params.PAGE) page: Int? = null,
+        @Query(AppConstants.Params.LIMIT) limit: Int? = null
     ): ApiResponse<List<JadwalDto>>
 
-    @GET("api/jadwal/{id}")
-    suspend fun getJadwalById(@Path("id") id: Int): ApiResponse<JadwalDto>
+    @GET(AppConstants.Endpoints.JADWAL_BY_ID)
+    suspend fun getJadwalById(@Path(AppConstants.Params.ID) id: Int): ApiResponse<JadwalDto>
 
-    @POST("api/jadwal")
+    @POST(AppConstants.Endpoints.JADWAL)
     suspend fun createJadwal(@Body request: JadwalRequest): ApiResponse<JadwalDto>
 
-    @PUT("api/jadwal/{id}")
+    @PUT(AppConstants.Endpoints.JADWAL_BY_ID)
     suspend fun updateJadwal(
-        @Path("id") id: Int,
+        @Path(AppConstants.Params.ID) id: Int,
         @Body request: JadwalRequest
     ): ApiResponse<JadwalDto>
 
-    @DELETE("api/jadwal/{id}")
-    suspend fun deleteJadwal(@Path("id") id: Int): ApiResponse<Any>
+    @DELETE(AppConstants.Endpoints.JADWAL_BY_ID)
+    suspend fun deleteJadwal(@Path(AppConstants.Params.ID) id: Int): ApiResponse<Any>
 
     @Multipart
-    @POST("api/jadwal/import-csv")
+    @POST(AppConstants.Endpoints.JADWAL_IMPORT_CSV)
     suspend fun importJadwalCsv(@Part file: MultipartBody.Part): CsvImportResponse<JadwalDto>
 
     // === Presensi CRUDS ===
-    @GET("api/presensi")
+    @GET(AppConstants.Endpoints.PRESENSI)
     suspend fun listPresensi(
-        @Query("jadwalId") jadwalId: Int? = null,
-        @Query("q") q: String? = null,
-        @Query("page") page: Int? = null,
-        @Query("limit") limit: Int? = null
+        @Query(AppConstants.Params.JADWAL_ID) jadwalId: Int? = null,
+        @Query(AppConstants.Params.QUERY) q: String? = null,
+        @Query(AppConstants.Params.PAGE) page: Int? = null,
+        @Query(AppConstants.Params.LIMIT) limit: Int? = null
     ): ApiResponse<List<PresensiDto>>
 
-    @GET("api/presensi/{id}")
-    suspend fun getPresensiById(@Path("id") id: Int): ApiResponse<PresensiDto>
+    @GET(AppConstants.Endpoints.PRESENSI_BY_ID)
+    suspend fun getPresensiById(@Path(AppConstants.Params.ID) id: Int): ApiResponse<PresensiDto>
 
-    @POST("api/presensi")
+    @POST(AppConstants.Endpoints.PRESENSI)
     suspend fun createPresensi(@Body request: PresensiRequest): ApiResponse<PresensiDto>
 
-    @PUT("api/presensi/{id}")
+    @PUT(AppConstants.Endpoints.PRESENSI_BY_ID)
     suspend fun updatePresensi(
-        @Path("id") id: Int,
+        @Path(AppConstants.Params.ID) id: Int,
         @Body request: PresensiRequest
     ): ApiResponse<PresensiDto>
 
-    @DELETE("api/presensi/{id}")
-    suspend fun deletePresensi(@Path("id") id: Int): ApiResponse<Any>
+    @DELETE(AppConstants.Endpoints.PRESENSI_BY_ID)
+    suspend fun deletePresensi(@Path(AppConstants.Params.ID) id: Int): ApiResponse<Any>
 
     // === Rekap Gaji 8 Kolom & Arsip Cetak (Admin) ===
-    @GET("api/rekap/gaji")
+    @GET(AppConstants.Endpoints.REKAP_GAJI)
     suspend fun getRekapGaji(
-        @Query("bulanAwal") bulanAwal: String,
-        @Query("bulanAkhir") bulanAkhir: String,
-        @Query("q") q: String? = null
+        @Query(AppConstants.Params.BULAN_AWAL) bulanAwal: String,
+        @Query(AppConstants.Params.BULAN_AKHIR) bulanAkhir: String,
+        @Query(AppConstants.Params.QUERY) q: String? = null
     ): RekapGajiResponse
 
-    @POST("api/rekap/gaji/cetak")
+    @POST(AppConstants.Endpoints.REKAP_GAJI_CETAK)
     suspend fun cetakRekapGaji(@Body request: CetakGajiRequest): ApiResponse<List<RekapArsipDto>>
 
-    @GET("api/rekap/gaji/arsip")
-    suspend fun listRekapArsip(@Query("q") q: String? = null): ApiResponse<List<RekapArsipDto>>
+    @GET(AppConstants.Endpoints.REKAP_GAJI_ARSIP)
+    suspend fun listRekapArsip(@Query(AppConstants.Params.QUERY) q: String? = null): ApiResponse<List<RekapArsipDto>>
 
-    @DELETE("api/rekap/gaji/{id}")
-    suspend fun deleteRekapArsip(@Path("id") id: Int): ApiResponse<Any>
+    @DELETE(AppConstants.Endpoints.REKAP_GAJI_ARSIP_BY_ID)
+    suspend fun deleteRekapArsip(@Path(AppConstants.Params.ID) id: Int): ApiResponse<Any>
 }

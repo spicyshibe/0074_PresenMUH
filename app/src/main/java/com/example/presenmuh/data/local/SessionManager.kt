@@ -2,13 +2,14 @@ package com.example.presenmuh.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import com.example.presenmuh.BuildConfig
 import com.example.presenmuh.data.model.UserDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
 
 /**
  * Persists JWT Access/Refresh tokens and active user session metadata securely
@@ -21,14 +22,20 @@ class SessionManager(context: Context) {
     private val prefs: SharedPreferences by lazy {
         runCatching { createEncryptedPrefs() }.getOrElse {
             runCatching {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                    appContext.deleteSharedPreferences(PREF_NAME)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    appContext.deleteSharedPreferences(AppConstants.Prefs.SECURE_PREF_NAME)
                 } else {
-                    java.io.File(appContext.applicationInfo.dataDir, "shared_prefs/$PREF_NAME.xml").delete()
+                    File(
+                        appContext.applicationInfo.dataDir,
+                        "${AppConstants.Prefs.SHARED_PREFS_DIR}/${AppConstants.Prefs.SECURE_PREF_NAME}${AppConstants.Prefs.XML_EXT}"
+                    ).delete()
                 }
                 createEncryptedPrefs()
             }.getOrElse {
-                appContext.getSharedPreferences("${PREF_NAME}_fallback", Context.MODE_PRIVATE)
+                appContext.getSharedPreferences(
+                    "${AppConstants.Prefs.SECURE_PREF_NAME}${AppConstants.Prefs.FALLBACK_SUFFIX}",
+                    Context.MODE_PRIVATE
+                )
             }
         }
     }
@@ -39,7 +46,7 @@ class SessionManager(context: Context) {
             .build()
         return EncryptedSharedPreferences.create(
             appContext,
-            PREF_NAME,
+            AppConstants.Prefs.SECURE_PREF_NAME,
             masterKey,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
@@ -63,83 +70,70 @@ class SessionManager(context: Context) {
 
     fun saveSession(accessToken: String, refreshToken: String, user: UserDto) {
         prefs.edit()
-            .putString(KEY_ACCESS_TOKEN, accessToken)
-            .putString(KEY_REFRESH_TOKEN, refreshToken)
-            .putInt(KEY_USER_ID, user.id)
-            .putString(KEY_USERNAME, user.username)
-            .putString(KEY_NAMA, user.nama)
-            .putString(KEY_ROLE, user.role)
-            .putString(KEY_STATUS, user.status)
-            .putString(KEY_TELEGRAM_ID, user.telegramId)
-            .putString(KEY_FOTO_URL, user.fotoProfilUrl)
-            .putBoolean(KEY_PROFILE_COMPLETED, user.isProfileCompleted)
+            .putString(AppConstants.Prefs.KEY_ACCESS_TOKEN, accessToken)
+            .putString(AppConstants.Prefs.KEY_REFRESH_TOKEN, refreshToken)
+            .putInt(AppConstants.Prefs.KEY_USER_ID, user.id)
+            .putString(AppConstants.Prefs.KEY_USERNAME, user.username)
+            .putString(AppConstants.Prefs.KEY_NAMA, user.nama)
+            .putString(AppConstants.Prefs.KEY_ROLE, user.role)
+            .putString(AppConstants.Prefs.KEY_STATUS, user.status)
+            .putString(AppConstants.Prefs.KEY_TELEGRAM_ID, user.telegramId)
+            .putString(AppConstants.Prefs.KEY_FOTO_URL, user.fotoProfilUrl)
+            .putBoolean(AppConstants.Prefs.KEY_PROFILE_COMPLETED, user.isProfileCompleted)
             .apply()
         _isLoggedIn.value = true
     }
 
     fun updateUserSnapshot(user: UserDto) {
         prefs.edit()
-            .putString(KEY_NAMA, user.nama)
-            .putString(KEY_STATUS, user.status)
-            .putString(KEY_TELEGRAM_ID, user.telegramId)
-            .putString(KEY_FOTO_URL, user.fotoProfilUrl)
-            .putBoolean(KEY_PROFILE_COMPLETED, user.isProfileCompleted)
+            .putString(AppConstants.Prefs.KEY_NAMA, user.nama)
+            .putString(AppConstants.Prefs.KEY_STATUS, user.status)
+            .putString(AppConstants.Prefs.KEY_TELEGRAM_ID, user.telegramId)
+            .putString(AppConstants.Prefs.KEY_FOTO_URL, user.fotoProfilUrl)
+            .putBoolean(AppConstants.Prefs.KEY_PROFILE_COMPLETED, user.isProfileCompleted)
             .apply()
     }
 
     fun updateTokens(accessToken: String, refreshToken: String) {
         prefs.edit()
-            .putString(KEY_ACCESS_TOKEN, accessToken)
-            .putString(KEY_REFRESH_TOKEN, refreshToken)
+            .putString(AppConstants.Prefs.KEY_ACCESS_TOKEN, accessToken)
+            .putString(AppConstants.Prefs.KEY_REFRESH_TOKEN, refreshToken)
             .apply()
         _isLoggedIn.value = true
     }
 
     fun clearSession() {
         val savedBaseUrl = getBaseUrl()
-        prefs.edit().clear().putString(KEY_BASE_URL, savedBaseUrl).apply()
+        prefs.edit().clear().putString(AppConstants.Prefs.KEY_BASE_URL, savedBaseUrl).apply()
         _isLoggedIn.value = false
     }
 
-    fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
-    fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
-    fun getUserId(): Int = prefs.getInt(KEY_USER_ID, -1)
-    fun getUsername(): String = prefs.getString(KEY_USERNAME, "") ?: ""
-    fun getNama(): String = prefs.getString(KEY_NAMA, "") ?: ""
-    fun getRole(): String = prefs.getString(KEY_ROLE, "") ?: ""
-    fun getStatus(): String? = prefs.getString(KEY_STATUS, null)
-    fun getTelegramId(): String? = prefs.getString(KEY_TELEGRAM_ID, null)
-    fun getFotoUrl(): String? = prefs.getString(KEY_FOTO_URL, null)
-    fun isProfileCompleted(): Boolean = prefs.getBoolean(KEY_PROFILE_COMPLETED, false)
+    fun getAccessToken(): String? = prefs.getString(AppConstants.Prefs.KEY_ACCESS_TOKEN, null)
+    fun getRefreshToken(): String? = prefs.getString(AppConstants.Prefs.KEY_REFRESH_TOKEN, null)
+    fun getUserId(): Int = prefs.getInt(AppConstants.Prefs.KEY_USER_ID, AppConstants.Network.INVALID_USER_ID)
+    fun getUsername(): String = prefs.getString(AppConstants.Prefs.KEY_USERNAME, "") ?: ""
+    fun getNama(): String = prefs.getString(AppConstants.Prefs.KEY_NAMA, "") ?: ""
+    fun getRole(): String = prefs.getString(AppConstants.Prefs.KEY_ROLE, "") ?: ""
+    fun getStatus(): String? = prefs.getString(AppConstants.Prefs.KEY_STATUS, null)
+    fun getTelegramId(): String? = prefs.getString(AppConstants.Prefs.KEY_TELEGRAM_ID, null)
+    fun getFotoUrl(): String? = prefs.getString(AppConstants.Prefs.KEY_FOTO_URL, null)
+    fun isProfileCompleted(): Boolean = prefs.getBoolean(AppConstants.Prefs.KEY_PROFILE_COMPLETED, false)
 
     fun getBaseUrl(): String {
-        val raw = prefs.getString(KEY_BASE_URL, BuildConfig.BASE_URL)?.trim().orEmpty()
-        val effective = raw.ifBlank { BuildConfig.BASE_URL }
-        return if (effective.endsWith("/")) effective else "$effective/"
+        val raw = prefs.getString(AppConstants.Prefs.KEY_BASE_URL, AppConfig.defaultBaseUrl)?.trim().orEmpty()
+        val effective = raw.ifBlank { AppConfig.defaultBaseUrl }
+        return if (effective.endsWith(AppConstants.Network.SLASH)) effective else "$effective${AppConstants.Network.SLASH}"
     }
 
     fun setBaseUrl(url: String) {
-        val clean = url.trim().let { if (it.endsWith("/")) it else "$it/" }
-        prefs.edit().putString(KEY_BASE_URL, clean).apply()
+        val clean = url.trim().let {
+            if (it.endsWith(AppConstants.Network.SLASH)) it else "$it${AppConstants.Network.SLASH}"
+        }
+        prefs.edit().putString(AppConstants.Prefs.KEY_BASE_URL, clean).apply()
     }
 
     companion object {
-        private const val PREF_NAME = "presenmuh_secure_session"
-        private const val KEY_ACCESS_TOKEN = "access_token"
-        private const val KEY_REFRESH_TOKEN = "refresh_token"
-        private const val KEY_USER_ID = "user_id"
-        private const val KEY_USERNAME = "username"
-        private const val KEY_NAMA = "nama"
-        private const val KEY_ROLE = "role"
-        private const val KEY_STATUS = "status"
-        private const val KEY_TELEGRAM_ID = "telegram_id"
-        private const val KEY_FOTO_URL = "foto_profil_url"
-        private const val KEY_PROFILE_COMPLETED = "is_profile_completed"
-        private const val KEY_BASE_URL = "base_url"
-
-        private val SUPPORTED_ROLES = setOf("ADMIN", "ASDOS_INSTRUKTUR")
-
         fun isSupportedRole(role: String?): Boolean =
-            role?.trim()?.uppercase() in SUPPORTED_ROLES
+            role?.trim()?.uppercase() in AppConstants.Roles.SUPPORTED
     }
 }
