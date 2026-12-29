@@ -2,33 +2,37 @@ package com.example.presenmuh.ui.view.rekap
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.PresensiViewModel
 import com.example.presenmuh.ui.viewmodel.RekapViewModel
+import java.util.Calendar
 
-private val MONTH_OPTIONS = listOf(
-    "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06",
-    "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12",
-    "2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06"
-)
+private enum class MonthPickerTarget { AWAL, AKHIR }
 
 @Composable
 fun AdminPresensiScreen(
@@ -125,7 +129,6 @@ fun AdminPresensiScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RekapPerolehanGajiScreen(
     rekapViewModel: RekapViewModel,
@@ -135,8 +138,7 @@ fun RekapPerolehanGajiScreen(
     val context = LocalContext.current
     val state by rekapViewModel.uiState.collectAsState()
 
-    var showAwalMenu by remember { mutableStateOf(false) }
-    var showAkhirMenu by remember { mutableStateOf(false) }
+    var pickerTarget by remember { mutableStateOf<MonthPickerTarget?>(null) }
     var showExportDialog by remember { mutableStateOf(false) }
     var showArsipDialog by remember { mutableStateOf(false) }
 
@@ -174,69 +176,24 @@ fun RekapPerolehanGajiScreen(
                     }
                 )
 
-                // Month range filter matching 31_admin_cetak_gaji: Bulan : [Bulan] - [Bulan]
+                // Month range filter matching 31_admin_cetak_gaji: Bulan : [YYYY-MM] - [YYYY-MM] (unlimited year stepper)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Bulan :", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk)
-                    ExposedDropdownMenuBox(
-                        expanded = showAwalMenu,
-                        onExpandedChange = { showAwalMenu = !showAwalMenu },
+                    MonthPickerField(
+                        value = state.bulanAwal,
+                        onClick = { pickerTarget = MonthPickerTarget.AWAL },
                         modifier = Modifier.weight(1f)
-                    ) {
-                        OutlinedTextField(
-                            value = state.bulanAwal,
-                            onValueChange = {},
-                            readOnly = true,
-                            singleLine = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showAwalMenu) },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
-                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                        )
-                        ExposedDropdownMenu(expanded = showAwalMenu, onDismissRequest = { showAwalMenu = false }, containerColor = WhiteBg) {
-                            MONTH_OPTIONS.forEach { m ->
-                                DropdownMenuItem(
-                                    text = { Text(m) },
-                                    onClick = {
-                                        showAwalMenu = false
-                                        val nextAkhir = if (state.bulanAkhir < m) m else state.bulanAkhir
-                                        rekapViewModel.setMonthRange(m, nextAkhir)
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    )
                     Text("-", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PurpleInk)
-                    ExposedDropdownMenuBox(
-                        expanded = showAkhirMenu,
-                        onExpandedChange = { showAkhirMenu = !showAkhirMenu },
+                    MonthPickerField(
+                        value = state.bulanAkhir,
+                        onClick = { pickerTarget = MonthPickerTarget.AKHIR },
                         modifier = Modifier.weight(1f)
-                    ) {
-                        OutlinedTextField(
-                            value = state.bulanAkhir,
-                            onValueChange = {},
-                            readOnly = true,
-                            singleLine = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showAkhirMenu) },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
-                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                        )
-                        ExposedDropdownMenu(expanded = showAkhirMenu, onDismissRequest = { showAkhirMenu = false }, containerColor = WhiteBg) {
-                            MONTH_OPTIONS.filter { it >= state.bulanAwal }.forEach { m ->
-                                DropdownMenuItem(
-                                    text = { Text(m) },
-                                    onClick = {
-                                        showAkhirMenu = false
-                                        rekapViewModel.setMonthRange(state.bulanAwal, m)
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -402,4 +359,168 @@ fun RekapPerolehanGajiScreen(
             }
         )
     }
+
+    pickerTarget?.let { target ->
+        val isStart = target == MonthPickerTarget.AWAL
+        MonthYearPickerDialog(
+            title = if (isStart) "Pilih Bulan Awal" else "Pilih Bulan Akhir",
+            initialYm = if (isStart) state.bulanAwal else state.bulanAkhir,
+            minYm = if (isStart) null else state.bulanAwal,
+            onSelect = { chosen ->
+                pickerTarget = null
+                if (isStart) {
+                    val nextAkhir = if (state.bulanAkhir < chosen) chosen else state.bulanAkhir
+                    rekapViewModel.setMonthRange(chosen, nextAkhir)
+                } else {
+                    rekapViewModel.setMonthRange(state.bulanAwal, chosen)
+                }
+            },
+            onResetDefault = {
+                pickerTarget = null
+                rekapViewModel.resetDefaultRange()
+            },
+            onDismiss = { pickerTarget = null }
+        )
+    }
+}
+
+@Composable
+private fun MonthPickerField(
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = "Pilih bulan",
+                    tint = PurplePrimary
+                )
+            },
+            shape = RoundedCornerShape(10.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PurplePrimary,
+                unfocusedBorderColor = LavenderBorder
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick)
+        )
+    }
+}
+
+@Composable
+private fun MonthYearPickerDialog(
+    title: String,
+    initialYm: String,
+    minYm: String?,
+    onSelect: (String) -> Unit,
+    onResetDefault: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val fallbackYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
+    var displayYear by remember(initialYm) {
+        mutableStateOf(PeriodDefaults.parseYearMonth(initialYm)?.first ?: fallbackYear)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = WhiteBg,
+        shape = RoundedCornerShape(20.dp),
+        title = { Text(title, fontWeight = FontWeight.Bold, color = PurpleInk) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = LavenderLight,
+                    border = BorderStroke(1.dp, LavenderBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { if (displayYear > 1970) displayYear -= 1 }) {
+                            Icon(Icons.Filled.ChevronLeft, contentDescription = "Tahun sebelumnya", tint = PurplePrimary)
+                        }
+                        Text(
+                            text = displayYear.toString(),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PurpleInk
+                        )
+                        IconButton(onClick = { if (displayYear < 2199) displayYear += 1 }) {
+                            Icon(Icons.Filled.ChevronRight, contentDescription = "Tahun berikutnya", tint = PurplePrimary)
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PeriodDefaults.MONTH_SHORT_NAMES.chunked(3).forEachIndexed { rowIdx, monthLabels ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            monthLabels.forEachIndexed { colIdx, label ->
+                                val monthNum = rowIdx * 3 + colIdx + 1
+                                val candidateYm = PeriodDefaults.formatYearMonth(displayYear, monthNum)
+                                val isSelected = candidateYm == initialYm
+                                val isEnabled = minYm == null || candidateYm >= minYm
+                                Surface(
+                                    onClick = { if (isEnabled) onSelect(candidateYm) },
+                                    enabled = isEnabled,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = when {
+                                        isSelected -> PurplePrimary
+                                        isEnabled -> LavenderSurface
+                                        else -> WhiteBg
+                                    },
+                                    border = BorderStroke(1.dp, if (isSelected) PurplePrimary else LavenderBorder),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = when {
+                                            isSelected -> WhiteBg
+                                            isEnabled -> PurpleInk
+                                            else -> MutedText.copy(alpha = 0.4f)
+                                        },
+                                        modifier = Modifier.padding(vertical = 10.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onResetDefault) {
+                Text("Periode Default", color = PurplePrimary, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, LavenderBorder)
+            ) { Text("Batal", color = PurplePrimary) }
+        }
+    )
 }

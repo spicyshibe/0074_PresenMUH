@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.data.local.FileExportManager
 import com.example.presenmuh.data.local.LocalReportFile
+import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.model.RekapArsipDto
 import com.example.presenmuh.data.model.RekapGajiRowDto
 import com.example.presenmuh.data.repository.ApiResult
@@ -16,8 +17,8 @@ import kotlinx.coroutines.launch
 
 data class RekapGajiUiState(
     val isLoading: Boolean = false,
-    val bulanAwal: String = "2026-09",
-    val bulanAkhir: String = "2026-12",
+    val bulanAwal: String = PeriodDefaults.defaultMonthRange().first,
+    val bulanAkhir: String = PeriodDefaults.defaultMonthRange().second,
     val searchQuery: String = "",
     val rows: List<RekapGajiRowDto> = emptyList(),
     val grandTotal: Long = 0L,
@@ -32,7 +33,11 @@ class RekapViewModel(
     private val fileExportManager: FileExportManager
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RekapGajiUiState())
+    private val _uiState = MutableStateFlow(
+        PeriodDefaults.defaultMonthRange().let { (awal, akhir) ->
+            RekapGajiUiState(bulanAwal = awal, bulanAkhir = akhir)
+        }
+    )
     val uiState: StateFlow<RekapGajiUiState> = _uiState.asStateFlow()
 
     fun formatRupiah(amount: Long): String = fileExportManager.formatRupiah(amount)
@@ -40,6 +45,11 @@ class RekapViewModel(
     fun setMonthRange(bulanAwal: String, bulanAkhir: String) {
         _uiState.update { it.copy(bulanAwal = bulanAwal, bulanAkhir = bulanAkhir) }
         loadRekap(bulanAwal, bulanAkhir, _uiState.value.searchQuery)
+    }
+
+    fun resetDefaultRange() {
+        val (awal, akhir) = PeriodDefaults.defaultMonthRange()
+        setMonthRange(awal, akhir)
     }
 
     fun updateSearch(query: String) {
