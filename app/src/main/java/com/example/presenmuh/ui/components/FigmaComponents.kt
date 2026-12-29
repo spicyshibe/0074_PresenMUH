@@ -5,10 +5,13 @@ import android.util.Base64
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,14 +26,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.GeneratedCredentialDto
 import com.example.presenmuh.ui.theme.*
 
@@ -264,6 +273,37 @@ fun FigmaDetailCard(
     }
 }
 
+fun Modifier.formImeScroll(
+    innerPadding: PaddingValues,
+    scrollState: ScrollState
+): Modifier = this
+    .padding(innerPadding)
+    .consumeWindowInsets(innerPadding)
+    .imePadding()
+    .verticalScroll(scrollState)
+
+/**
+ * Formats integer nominal digits cleanly as Indonesian grouped currency ending in `,00`.
+ */
+class CurrencyVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        if (raw.isEmpty()) {
+            return TransformedText(AnnotatedString(""), OffsetMapping.Identity)
+        }
+        val formatted = ValidationHelpers.formatTarifWithDecimal(raw)
+        val (origToTrans, transToOrig) = ValidationHelpers.computeCurrencyCursorMappings(raw)
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int =
+                origToTrans[offset.coerceIn(0, raw.length)]
+
+            override fun transformedToOriginal(offset: Int): Int =
+                transToOrig[offset.coerceIn(0, formatted.length)]
+        }
+        return TransformedText(AnnotatedString(formatted), mapping)
+    }
+}
+
 @Composable
 fun FigmaLabeledField(
     label: String,
@@ -275,13 +315,30 @@ fun FigmaLabeledField(
     minLines: Int = 1,
     readOnly: Boolean = false,
     isPassword: Boolean = false,
+    errorText: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     onClickReadOnly: (() -> Unit)? = null
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
+    var isFocused by remember { mutableStateOf(false) }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    LaunchedEffect(isFocused, imeBottom) {
+        if (isFocused && imeBottom > 0) {
+            bringIntoViewRequester.bringIntoView()
+        }
+    }
+
+    val effectiveTransformation = visualTransformation ?: if (isPassword && !passwordVisible) {
+        PasswordVisualTransformation()
+    } else {
+        VisualTransformation.None
+    }
+
+    Column(modifier = modifier.fillMaxWidth().bringIntoViewRequester(bringIntoViewRequester)) {
         Text(
             text = label,
             fontSize = Dimens.TextMd,
@@ -297,7 +354,11 @@ fun FigmaLabeledField(
                 singleLine = singleLine,
                 minLines = minLines,
                 readOnly = readOnly,
-                visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+                isError = errorText != null,
+                supportingText = errorText?.let { err ->
+                    { Text(err, fontSize = Dimens.TextXs, color = DangerRed) }
+                },
+                visualTransformation = effectiveTransformation,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (isPassword) KeyboardType.Password else keyboardType
                 ),
@@ -316,10 +377,13 @@ fun FigmaLabeledField(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = PurplePrimary,
                     unfocusedBorderColor = LavenderBorder,
+                    errorBorderColor = DangerRed,
                     focusedContainerColor = WhiteBg,
                     unfocusedContainerColor = WhiteBg
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
             )
             if (readOnly && onClickReadOnly != null) {
                 Box(
@@ -327,6 +391,157 @@ fun FigmaLabeledField(
                         .matchParentSize()
                         .clickable(onClick = onClickReadOnly)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun FigmaDeskripsiField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    errorText: String? = null
+) {
+    FigmaLabeledField(
+        label = stringResource(R.string.label_deskripsi),
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = stringResource(R.string.hint_deskripsi),
+        singleLine = false,
+        minLines = 3,
+        errorText = errorText,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun FigmaNumberStepperField(
+    label: String,
+    value: Int,
+    minValue: Int,
+    maxValue: Int,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            fontSize = Dimens.TextMd,
+            fontWeight = FontWeight.SemiBold,
+            color = PurpleInk,
+            modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+        )
+        Surface(
+            shape = RoundedCornerShape(Dimens.RadiusField),
+            color = WhiteBg,
+            border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.Space10, vertical = Dimens.SpaceSm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(
+                    onClick = { if (value > minValue) onValueChange(value - 1) },
+                    enabled = value > minValue,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = LavenderSurface,
+                        contentColor = PurplePrimary
+                    ),
+                    modifier = Modifier.size(Dimens.SizeStepperBtn)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Remove,
+                        contentDescription = stringResource(R.string.cd_decrement_fmt, label)
+                    )
+                }
+                Text(
+                    text = value.toString(),
+                    fontSize = Dimens.TextSubtitle,
+                    fontWeight = FontWeight.Bold,
+                    color = PurpleInk,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = Dimens.WidthStepperValue)
+                )
+                FilledTonalIconButton(
+                    onClick = { if (value < maxValue) onValueChange(value + 1) },
+                    enabled = value < maxValue,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = LavenderSurface,
+                        contentColor = PurplePrimary
+                    ),
+                    modifier = Modifier.size(Dimens.SizeStepperBtn)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.cd_increment_fmt, label)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> FigmaDropdownField(
+    label: String,
+    selectedText: String,
+    placeholder: String,
+    options: List<T>,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            fontSize = Dimens.TextMd,
+            fontWeight = FontWeight.SemiBold,
+            color = PurpleInk,
+            modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+        )
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded }
+        ) {
+            OutlinedTextField(
+                value = selectedText,
+                onValueChange = {},
+                readOnly = true,
+                placeholder = { Text(placeholder, fontSize = Dimens.TextMd, color = MutedText) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                shape = RoundedCornerShape(Dimens.RadiusField),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PurplePrimary,
+                    unfocusedBorderColor = LavenderBorder,
+                    focusedContainerColor = WhiteBg,
+                    unfocusedContainerColor = WhiteBg
+                ),
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                containerColor = WhiteBg
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(optionLabel(option)) },
+                        onClick = {
+                            expanded = false
+                            onSelect(option)
+                        }
+                    )
+                }
             }
         }
     }
