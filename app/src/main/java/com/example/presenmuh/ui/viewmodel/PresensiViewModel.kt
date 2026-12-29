@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.data.model.PresensiDto
 import com.example.presenmuh.data.model.PresensiRequest
@@ -99,7 +100,7 @@ class PresensiViewModel(
         materi: String,
         jamMasuk: String,
         jamKeluar: String,
-        dynamicFields: Map<String, String>?,
+        deskripsi: String,
         onSaved: () -> Unit
     ) {
         if (selectedSchedule == null || tanggalIsoOrDmy.isBlank() || materi.isBlank()) {
@@ -111,6 +112,17 @@ class PresensiViewModel(
             _uiState.update { it.copy(errorMessage = timeErr) }
             return
         }
+        if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_deskripsi_length_fmt,
+                        AppConstants.Bounds.MAX_DESKRIPSI_LENGTH
+                    )
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val req = PresensiRequest(
@@ -119,7 +131,7 @@ class PresensiViewModel(
                 materi = materi.trim(),
                 jamMasuk = jamMasuk.trim(),
                 jamKeluar = jamKeluar.trim(),
-                dynamicFields = dynamicFields
+                dynamicFields = ValidationHelpers.buildDeskripsiDynamicFields(deskripsi)
             )
             val res = if (presensiId > 0) {
                 presensiRepository.updatePresensi(presensiId, req)

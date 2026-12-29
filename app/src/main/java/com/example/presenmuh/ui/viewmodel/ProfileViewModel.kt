@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.UserDto
 import com.example.presenmuh.data.repository.ApiResult
 import com.example.presenmuh.data.repository.ProfileRepository
@@ -44,7 +45,7 @@ class ProfileViewModel(
         telegramId: String,
         password: String,
         photo: PickedFilePayload?,
-        dynamicFields: Map<String, String>?,
+        deskripsi: String,
         onSuccess: () -> Unit
     ) {
         if (nama.isBlank()) {
@@ -62,9 +63,26 @@ class ProfileViewModel(
             }
             return
         }
+        if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_deskripsi_length_fmt,
+                        AppConstants.Bounds.MAX_DESKRIPSI_LENGTH
+                    )
+                )
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
-            when (val res = profileRepository.updateProfile(nama, telegramId, password, photo, dynamicFields)) {
+            when (val res = profileRepository.updateProfile(
+                nama = nama,
+                telegramId = telegramId,
+                password = password,
+                photo = photo,
+                dynamicFields = ValidationHelpers.buildDeskripsiDynamicFields(deskripsi)
+            )) {
                 is ApiResult.Success -> {
                     _uiState.update {
                         it.copy(

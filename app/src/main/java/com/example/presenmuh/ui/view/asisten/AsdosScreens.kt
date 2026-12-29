@@ -26,6 +26,7 @@ import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.PickedFilePayload
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.JadwalDto
 import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
@@ -277,7 +278,6 @@ fun AttendanceListScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttendanceFormScreen(
     presensiId: Int,
@@ -287,20 +287,26 @@ fun AttendanceFormScreen(
 ) {
     val context = LocalContext.current
     val state by presensiViewModel.uiState.collectAsState()
+    val scrollState = rememberScrollState()
 
     var selectedJadwal by remember { mutableStateOf<JadwalDto?>(null) }
     var tanggalIso by remember { mutableStateOf("") }
     var materi by remember { mutableStateOf("") }
     var jamMasuk by remember { mutableStateOf("") }
     var jamKeluar by remember { mutableStateOf("") }
-    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    var showMkMenu by remember { mutableStateOf(false) }
+    var deskripsi by remember { mutableStateOf("") }
     var showSaveDialog by remember { mutableStateOf(false) }
     var initialized by remember(presensiId) { mutableStateOf(false) }
 
     LaunchedEffect(presensiId) {
         presensiViewModel.clearMessages()
         presensiViewModel.loadFormDependencies(presensiId)
+    }
+
+    LaunchedEffect(state.errorMessage) {
+        if (state.errorMessage != null) {
+            scrollState.animateScrollTo(0)
+        }
     }
 
     LaunchedEffect(state.selected, state.scheduleOptions) {
@@ -311,7 +317,7 @@ fun AttendanceFormScreen(
             materi = s.materi
             jamMasuk = s.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
             jamKeluar = s.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
-            dynamicFields = s.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
+            deskripsi = ValidationHelpers.extractDeskripsi(s.dynamicFields)
             initialized = true
         } else if (!initialized && presensiId == 0 && state.scheduleOptions.isNotEmpty() && selectedJadwal == null) {
             selectedJadwal = state.scheduleOptions.firstOrNull()
@@ -358,9 +364,8 @@ fun AttendanceFormScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = Dimens.Space18)
-                .verticalScroll(rememberScrollState()),
+                .formImeScroll(innerPadding, scrollState)
+                .padding(horizontal = Dimens.Space18),
             verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
@@ -383,67 +388,29 @@ fun AttendanceFormScreen(
                 onClickReadOnly = openDatePicker
             )
 
-            Column {
-                Text(
-                    stringResource(R.string.label_mk),
-                    fontSize = Dimens.TextMd,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PurpleInk,
-                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
-                )
-                ExposedDropdownMenuBox(
-                    expanded = showMkMenu,
-                    onExpandedChange = { showMkMenu = !showMkMenu }
-                ) {
-                    OutlinedTextField(
-                        value = selectedJadwal?.let {
-                            stringResource(
-                                R.string.mk_option_selected_fmt,
-                                it.matakuliah,
-                                it.hari,
-                                it.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
-                            )
-                        } ?: "",
-                        onValueChange = {},
-                        readOnly = true,
-                        placeholder = { Text(stringResource(R.string.hint_select_mk), fontSize = Dimens.TextMd, color = MutedText) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMkMenu) },
-                        shape = RoundedCornerShape(Dimens.RadiusField),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PurplePrimary,
-                            unfocusedBorderColor = LavenderBorder
-                        ),
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth()
+            FigmaDropdownField(
+                label = stringResource(R.string.label_mk),
+                selectedText = selectedJadwal?.let {
+                    stringResource(
+                        R.string.mk_option_selected_fmt,
+                        it.matakuliah,
+                        it.hari,
+                        it.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
                     )
-                    ExposedDropdownMenu(
-                        expanded = showMkMenu,
-                        onDismissRequest = { showMkMenu = false },
-                        containerColor = WhiteBg
-                    ) {
-                        state.scheduleOptions.forEach { j ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(
-                                            R.string.mk_option_dropdown_fmt,
-                                            j.matakuliah,
-                                            j.hari,
-                                            j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
-                                            j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
-                                        )
-                                    )
-                                },
-                                onClick = {
-                                    selectedJadwal = j
-                                    showMkMenu = false
-                                }
-                            )
-                        }
-                    }
-                }
-            }
+                } ?: "",
+                placeholder = stringResource(R.string.hint_select_mk),
+                options = state.scheduleOptions,
+                optionLabel = { j ->
+                    context.getString(
+                        R.string.mk_option_dropdown_fmt,
+                        j.matakuliah,
+                        j.hari,
+                        j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                        j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                    )
+                },
+                onSelect = { selectedJadwal = it }
+            )
 
             FigmaLabeledField(
                 label = stringResource(R.string.label_materi),
@@ -489,9 +456,13 @@ fun AttendanceFormScreen(
                 onClickReadOnly = { openTimePicker(false) }
             )
 
-            CollapsibleDynamicFieldsSection(
-                fields = dynamicFields,
-                onFieldsChange = { dynamicFields = it }
+            val deskripsiErr = if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+                stringResource(R.string.err_deskripsi_length_fmt, AppConstants.Bounds.MAX_DESKRIPSI_LENGTH)
+            } else null
+            FigmaDeskripsiField(
+                value = deskripsi,
+                onValueChange = { deskripsi = it },
+                errorText = deskripsiErr
             )
 
             Spacer(Modifier.height(Dimens.SpaceSm))
@@ -520,7 +491,7 @@ fun AttendanceFormScreen(
                     materi = materi,
                     jamMasuk = jamMasuk,
                     jamKeluar = jamKeluar,
-                    dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                    deskripsi = deskripsi,
                     onSaved = onNavigateBack
                 )
             },
@@ -574,8 +545,9 @@ fun AttendanceDetailScreen(
                         stringResource(R.string.label_jam_keluar) to stringResource(
                             R.string.time_wib_fmt,
                             p.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
-                        )
-                    ) + (p.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList())
+                        ),
+                        stringResource(R.string.label_deskripsi) to ValidationHelpers.extractDeskripsi(p.dynamicFields)
+                    )
                     FigmaDetailCard(rows = rows)
                 }
             }
@@ -644,7 +616,8 @@ fun ProfileViewScreen(
                 FigmaDetailCard(
                     rows = listOf(
                         stringResource(R.string.label_name) to (state.user?.nama ?: dashEmpty),
-                        stringResource(R.string.label_telegram) to (state.user?.telegramId ?: dashEmpty)
+                        stringResource(R.string.label_telegram) to (state.user?.telegramId ?: dashEmpty),
+                        stringResource(R.string.label_deskripsi) to ValidationHelpers.extractDeskripsi(state.user?.dynamicFields)
                     )
                 )
 
@@ -681,12 +654,13 @@ fun ProfileEditScreen(
 ) {
     val context = LocalContext.current
     val state by profileViewModel.uiState.collectAsState()
+    val scrollState = rememberScrollState()
 
     var nama by remember { mutableStateOf("") }
     var telegramId by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var pickedPhoto by remember { mutableStateOf<PickedFilePayload?>(null) }
-    var dynamicFields by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var deskripsi by remember { mutableStateOf("") }
     var showConfirmSave by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<UiText?>(null) }
     var initialized by remember { mutableStateOf(false) }
@@ -712,12 +686,18 @@ fun ProfileEditScreen(
         profileViewModel.loadProfile()
     }
 
+    LaunchedEffect(localError, state.errorMessage) {
+        if (localError != null || state.errorMessage != null) {
+            scrollState.animateScrollTo(0)
+        }
+    }
+
     LaunchedEffect(state.user) {
         if (!initialized && state.user != null) {
             val u = state.user!!
             nama = u.nama
             telegramId = u.telegramId ?: ""
-            dynamicFields = u.dynamicFields?.entries?.map { it.key to it.value } ?: emptyList()
+            deskripsi = ValidationHelpers.extractDeskripsi(u.dynamicFields)
             initialized = true
         }
     }
@@ -729,9 +709,8 @@ fun ProfileEditScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = Dimens.Space20)
-                .verticalScroll(rememberScrollState()),
+                .formImeScroll(innerPadding, scrollState)
+                .padding(horizontal = Dimens.Space20),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             FigmaScreenHeader(
@@ -794,9 +773,13 @@ fun ProfileEditScreen(
                 placeholder = stringResource(R.string.hint_name)
             )
             Spacer(Modifier.height(Dimens.Space14))
-            CollapsibleDynamicFieldsSection(
-                fields = dynamicFields,
-                onFieldsChange = { dynamicFields = it }
+            val deskripsiErr = if (!ValidationHelpers.isDeskripsiLengthValid(deskripsi)) {
+                stringResource(R.string.err_deskripsi_length_fmt, AppConstants.Bounds.MAX_DESKRIPSI_LENGTH)
+            } else null
+            FigmaDeskripsiField(
+                value = deskripsi,
+                onValueChange = { deskripsi = it },
+                errorText = deskripsiErr
             )
 
             Spacer(Modifier.height(Dimens.Space22))
@@ -823,7 +806,7 @@ fun ProfileEditScreen(
                     telegramId = telegramId,
                     password = password,
                     photo = pickedPhoto,
-                    dynamicFields = dynamicFields.toDynamicFieldsMap(),
+                    deskripsi = deskripsi,
                     onSuccess = onNavigateBack
                 )
             },
