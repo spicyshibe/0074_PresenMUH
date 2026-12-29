@@ -61,13 +61,11 @@
     <string name="cd_clear">Bersihkan</string>
     <string name="cd_clear_search">Hapus pencarian</string>
     <string name="cd_toggle_password">Toggle password</string>
-    <string name="cd_toggle_optional_attrs">Toggle atribut tambahan</string>
     <string name="cd_select_month">Pilih bulan</string>
     <string name="cd_prev_year">Tahun sebelumnya</string>
     <string name="cd_next_year">Tahun berikutnya</string>
     <string name="time_wib_fmt">%1$s WIB</string>
     <string name="time_range_fmt">%1$s-%2$s</string>
-    <string name="example_prefix_fmt">Contoh: %1$s</string>
     <string name="currency_prefix">Rp</string>
 
     <!-- Option Arrays -->
@@ -147,12 +145,6 @@
     <string name="cred_header_fmt">%1$s (%2$s)</string>
     <string name="cred_username_fmt">Username: %1$s</string>
     <string name="cred_password_fmt">Password: %1$s</string>
-    <string name="label_optional_attrs_fmt">Atribut Tambahan Opsional (%1$d/%2$d)</string>
-    <string name="label_dynamic_fields_fmt">Field Dinamis (%1$d/%2$d)</string>
-    <string name="btn_add_field">Tambah Field</string>
-    <string name="label_attr_key">Atribut</string>
-    <string name="label_attr_value">Nilai</string>
-    <string name="cd_delete_field">Hapus field</string>
     <string name="label_deskripsi">Deskripsi</string>
     <string name="hint_deskripsi">Masukkan deskripsi (opsional)</string>
     <string name="cd_decrement_fmt">Kurangi %1$s</string>
@@ -250,12 +242,10 @@
     <string name="cd_add_matakuliah">Tambah Matakuliah</string>
     <string name="csv_field_matakuliah">Data Matakuliah :</string>
     <string name="hint_nama_matakuliah">Masukkan nama matakuliah</string>
-    <string name="hint_smt_fmt">Masukkan semester (%1$d-%2$d)</string>
     <string name="label_tahun_ajaran">Tahun Ajaran</string>
     <string name="label_tahun_awal">Tahun Awal</string>
     <string name="label_tahun_akhir">Tahun Akhir</string>
     <string name="hint_tahun_example_fmt">Contoh: %1$s</string>
-    <string name="hint_sks_fmt">Masukkan jumlah SKS (%1$d-%2$d)</string>
     <string name="dialog_save_matakuliah_msg">Anda yakin untuk menyimpan data Matakuliah ini?</string>
 
     <!-- Admin Jadwal -->
@@ -267,11 +257,8 @@
     <string name="hint_select_matakuliah">Pilih mata kuliah</string>
     <string name="mk_short_fmt">%1$s (SMT %2$d)</string>
     <string name="mk_full_fmt">%1$s (SMT %2$d / %3$s)</string>
-    <string name="hint_ruangan">Contoh: Lab Komputer 1</string>
     <string name="hint_select_ruangan">Pilih ruangan</string>
-    <string name="label_kelas_optional">Kelas (Opsional)</string>
     <string name="hint_select_kelas">Pilih kelas</string>
-    <string name="hint_kelas">Contoh: TI-A</string>
     <string name="label_nama_instruktur">Nama Instruktur</string>
     <string name="hint_select_instruktur">Pilih instruktur</string>
     <string name="label_nama_asisten">Nama Asisten</string>

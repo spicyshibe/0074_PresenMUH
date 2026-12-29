@@ -782,50 +782,6 @@ fun FigmaOneTimeCredentialsDialog(
 }
 
 @Composable
-fun CollapsibleDynamicFieldsSection(
-    fields: List<Pair<String, String>>,
-    onFieldsChange: (List<Pair<String, String>>) -> Unit
-) {
-    var expanded by remember { mutableStateOf(fields.isNotEmpty()) }
-    Surface(
-        shape = RoundedCornerShape(Dimens.RadiusMd),
-        color = LavenderLight,
-        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(Dimens.Space12)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.label_optional_attrs_fmt,
-                        fields.size,
-                        AppConstants.Bounds.MAX_DYNAMIC_FIELDS
-                    ),
-                    fontSize = Dimens.TextMd,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PurpleHeaderInk
-                )
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = stringResource(R.string.cd_toggle_optional_attrs),
-                    tint = PurpleHeaderInk
-                )
-            }
-            if (expanded) {
-                Spacer(Modifier.height(Dimens.SpaceMd))
-                DynamicFieldsEditor(fields = fields, onFieldsChange = onFieldsChange)
-            }
-        }
-    }
-}
-
-@Composable
 fun ProfileAvatarCircle(
     fotoUrl: String?,
     previewBytes: ByteArray? = null,

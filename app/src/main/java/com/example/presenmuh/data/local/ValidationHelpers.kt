@@ -24,7 +24,9 @@ object ValidationHelpers {
         val direct = dynamicFields[AppConstants.DynamicKeys.DESKRIPSI]
             ?: dynamicFields[AppConstants.DynamicKeys.DESKRIPSI.lowercase(AppConstants.Format.LOCALE_INDONESIA)]
         if (!direct.isNullOrBlank()) return direct
-        return dynamicFields.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+        return dynamicFields.entries.joinToString(AppConstants.Format.DESKRIPSI_ENTRY_SEPARATOR) {
+            "${it.key}${AppConstants.Format.DESKRIPSI_KV_SEPARATOR}${it.value}"
+        }
     }
 
     fun buildDeskripsiDynamicFields(rawDeskripsi: String): Map<String, String> {

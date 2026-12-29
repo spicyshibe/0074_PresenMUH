@@ -168,7 +168,6 @@ object AppConstants {
         const val YEAR_DIGITS_LEN = 4
         const val MAX_TARIF_DIGITS = 12
         const val MAX_DESKRIPSI_LENGTH = 900
-        const val MAX_DYNAMIC_FIELDS = 5
         const val DEFAULT_PAGE_SIZE = 100
         const val MAX_PAGES = 50
         const val LOOKBACK_MONTHS = 3
@@ -194,6 +193,8 @@ object AppConstants {
         const val DECIMAL_COMMA = ','
         const val DIGIT_ZERO_CHAR = '0'
         const val SPACE_CHAR = ' '
+        const val DESKRIPSI_ENTRY_SEPARATOR = "; "
+        const val DESKRIPSI_KV_SEPARATOR = ": "
         const val EMPTY_DASH = "—"
         const val SHORT_DASH = "-"
         const val DATE_SEPARATOR = "-"
