@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConfig
 import com.example.presenmuh.data.local.AppConstants
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.data.model.AdminAttendanceSummaryDto
 import com.example.presenmuh.data.model.AsdosScheduleDto
 import com.example.presenmuh.data.model.ReminderDto
@@ -88,12 +89,37 @@ class DashboardViewModel(
     }
 
     fun updateTarif(status: String, nominalText: String) {
-        val digitsOnly = nominalText
-            .filter { it.isDigit() }
-            .trim()
+        val digitsOnly = ValidationHelpers.sanitizeTarifDigits(nominalText)
         val parsed = digitsOnly.toLongOrNull()
         if (parsed == null || parsed < 0L) {
             _adminState.update { it.copy(errorMessage = UiText.StringResource(R.string.err_tarif_invalid_fmt, status)) }
+            return
+        }
+        val currentState = _adminState.value
+        val isInstruktur = status.equals(AppConstants.TeacherStatus.INSTRUKTUR, ignoreCase = true)
+        val isAsisten = status.equals(AppConstants.TeacherStatus.ASISTEN, ignoreCase = true)
+        if (isAsisten && parsed > currentState.tarifInstruktur) {
+            _adminState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_tarif_asisten_exceeds_fmt,
+                        ValidationHelpers.formatTarifWithDecimal(parsed.toString()),
+                        ValidationHelpers.formatTarifWithDecimal(currentState.tarifInstruktur.toString())
+                    )
+                )
+            }
+            return
+        }
+        if (isInstruktur && parsed < currentState.tarifAsisten) {
+            _adminState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(
+                        R.string.err_tarif_instruktur_below_asisten_fmt,
+                        ValidationHelpers.formatTarifWithDecimal(parsed.toString()),
+                        ValidationHelpers.formatTarifWithDecimal(currentState.tarifAsisten.toString())
+                    )
+                )
+            }
             return
         }
         viewModelScope.launch {

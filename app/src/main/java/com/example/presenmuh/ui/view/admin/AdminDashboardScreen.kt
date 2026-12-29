@@ -3,32 +3,29 @@ package com.example.presenmuh.ui.view.admin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.presenmuh.R
 import com.example.presenmuh.data.local.AppConstants
+import com.example.presenmuh.data.local.ValidationHelpers
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.DashboardViewModel
-import java.text.DecimalFormatSymbols
-import java.text.NumberFormat
-
-private fun formatNominalDecimal(nominal: Long): String {
-    val fmt = NumberFormat.getNumberInstance(AppConstants.Format.LOCALE_INDONESIA)
-    return "${fmt.format(nominal)}${AppConstants.Format.DECIMAL_ZERO_SUFFIX}"
-}
 
 @Composable
 fun AdminDashboardScreen(
@@ -37,9 +34,10 @@ fun AdminDashboardScreen(
     onConfirmLogout: () -> Unit
 ) {
     val state by dashboardViewModel.adminState.collectAsState()
+    val scrollState = rememberScrollState()
 
-    var instrukturInput by remember { mutableStateOf("") }
-    var asistenInput by remember { mutableStateOf("") }
+    var instrukturDigits by remember { mutableStateOf("") }
+    var asistenDigits by remember { mutableStateOf("") }
     var confirmTarifStatus by remember { mutableStateOf<String?>(null) }
     var showLogoutDialog by remember { mutableStateOf(false) }
 
@@ -48,8 +46,14 @@ fun AdminDashboardScreen(
     }
 
     LaunchedEffect(state.tarifInstruktur, state.tarifAsisten) {
-        instrukturInput = formatNominalDecimal(state.tarifInstruktur)
-        asistenInput = formatNominalDecimal(state.tarifAsisten)
+        instrukturDigits = ValidationHelpers.sanitizeTarifDigits(state.tarifInstruktur.toString())
+        asistenDigits = ValidationHelpers.sanitizeTarifDigits(state.tarifAsisten.toString())
+    }
+
+    LaunchedEffect(state.errorMessage, state.successMessage) {
+        if (state.errorMessage != null || state.successMessage != null) {
+            scrollState.animateScrollTo(0)
+        }
     }
 
     Scaffold(
@@ -59,9 +63,8 @@ fun AdminDashboardScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .formImeScroll(innerPadding, scrollState)
                 .padding(horizontal = Dimens.SpaceLg)
-                .verticalScroll(rememberScrollState())
         ) {
             Row(
                 modifier = Modifier
@@ -137,9 +140,9 @@ fun AdminDashboardScreen(
 
             TarifInputRow(
                 label = stringResource(R.string.label_instruktur),
-                value = instrukturInput,
-                onValueChange = {
-                    instrukturInput = it
+                digits = instrukturDigits,
+                onDigitsChange = {
+                    instrukturDigits = ValidationHelpers.sanitizeTarifDigits(it)
                     dashboardViewModel.clearMessages()
                 },
                 onSaveClick = { confirmTarifStatus = AppConstants.TeacherStatus.INSTRUKTUR }
@@ -147,9 +150,9 @@ fun AdminDashboardScreen(
             Spacer(Modifier.height(Dimens.Space12))
             TarifInputRow(
                 label = stringResource(R.string.label_asisten),
-                value = asistenInput,
-                onValueChange = {
-                    asistenInput = it
+                digits = asistenDigits,
+                onDigitsChange = {
+                    asistenDigits = ValidationHelpers.sanitizeTarifDigits(it)
                     dashboardViewModel.clearMessages()
                 },
                 onSaveClick = { confirmTarifStatus = AppConstants.TeacherStatus.ASISTEN }
@@ -162,17 +165,14 @@ fun AdminDashboardScreen(
     confirmTarifStatus?.let { status ->
         val isInstruktur = status == AppConstants.TeacherStatus.INSTRUKTUR
         val label = stringResource(if (isInstruktur) R.string.label_tarif_instruktur else R.string.label_tarif_asisten)
-        val rawText = if (isInstruktur) instrukturInput else asistenInput
-        val symbols = remember { DecimalFormatSymbols.getInstance(AppConstants.Format.LOCALE_INDONESIA) }
+        val rawDigits = if (isInstruktur) instrukturDigits else asistenDigits
         FigmaConfirmDialog(
             title = stringResource(R.string.confirm_title),
             message = stringResource(R.string.dialog_save_tarif_msg_fmt, label),
             confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 confirmTarifStatus = null
-                val integerPart = rawText.substringBefore(symbols.decimalSeparator)
-                    .filter { it.isDigit() }
-                dashboardViewModel.updateTarif(status, integerPart)
+                dashboardViewModel.updateTarif(status, rawDigits)
             },
             onDismiss = { confirmTarifStatus = null }
         )
@@ -196,12 +196,28 @@ fun AdminDashboardScreen(
 @Composable
 private fun TarifInputRow(
     label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
+    digits: String,
+    onDigitsChange: (String) -> Unit,
     onSaveClick: () -> Unit
 ) {
+    val currencyTransformation = remember { CurrencyVisualTransformation() }
+    val zeroPlaceholder = remember {
+        ValidationHelpers.formatTarifWithDecimal(AppConstants.Format.DIGIT_ZERO_CHAR.toString())
+    }
+    var isFocused by remember { mutableStateOf(false) }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+
+    LaunchedEffect(isFocused, imeBottom) {
+        if (isFocused && imeBottom > 0) {
+            bringIntoViewRequester.bringIntoView()
+        }
+    }
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space12)
     ) {
@@ -213,16 +229,20 @@ private fun TarifInputRow(
             modifier = Modifier.width(Dimens.SizeTarifLabelWidth)
         )
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = digits,
+            onValueChange = onDigitsChange,
+            placeholder = { Text(zeroPlaceholder, fontSize = Dimens.TextMd, color = MutedText) },
             singleLine = true,
+            visualTransformation = currencyTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(Dimens.RadiusField),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PurplePrimary,
                 unfocusedBorderColor = LavenderBorder
             ),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { isFocused = it.isFocused }
         )
         Surface(
             onClick = onSaveClick,
