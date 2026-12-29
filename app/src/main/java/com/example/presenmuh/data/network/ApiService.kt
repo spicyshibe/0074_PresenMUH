@@ -55,7 +55,9 @@ interface ApiService {
     suspend fun listUsers(
         @Query("status") status: String? = null,
         @Query("role") role: String? = null,
-        @Query("q") q: String? = null
+        @Query("q") q: String? = null,
+        @Query("page") page: Int? = null,
+        @Query("limit") limit: Int? = null
     ): ApiResponse<List<UserDto>>
 
     @GET("api/users/{id}")
@@ -79,7 +81,11 @@ interface ApiService {
 
     // === Matakuliah CRUDS + CSV (Admin) ===
     @GET("api/matakuliah")
-    suspend fun listMatakuliah(@Query("q") q: String? = null): ApiResponse<List<MatakuliahDto>>
+    suspend fun listMatakuliah(
+        @Query("q") q: String? = null,
+        @Query("page") page: Int? = null,
+        @Query("limit") limit: Int? = null
+    ): ApiResponse<List<MatakuliahDto>>
 
     @GET("api/matakuliah/{id}")
     suspend fun getMatakuliahById(@Path("id") id: Int): ApiResponse<MatakuliahDto>
@@ -104,7 +110,9 @@ interface ApiService {
     @GET("api/jadwal")
     suspend fun listJadwal(
         @Query("q") q: String? = null,
-        @Query("userId") userId: Int? = null
+        @Query("userId") userId: Int? = null,
+        @Query("page") page: Int? = null,
+        @Query("limit") limit: Int? = null
     ): ApiResponse<List<JadwalDto>>
 
     @GET("api/jadwal/{id}")
@@ -130,7 +138,9 @@ interface ApiService {
     @GET("api/presensi")
     suspend fun listPresensi(
         @Query("jadwalId") jadwalId: Int? = null,
-        @Query("q") q: String? = null
+        @Query("q") q: String? = null,
+        @Query("page") page: Int? = null,
+        @Query("limit") limit: Int? = null
     ): ApiResponse<List<PresensiDto>>
 
     @GET("api/presensi/{id}")

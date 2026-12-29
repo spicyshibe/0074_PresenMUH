@@ -8,8 +8,12 @@ import com.example.presenmuh.data.network.ApiService
 
 class MatakuliahRepository(private val apiService: ApiService) {
 
-    suspend fun listMatakuliah(query: String? = null): ApiResult<List<MatakuliahDto>> = safeApiCall {
-        apiService.listMatakuliah(query?.takeIf { it.isNotBlank() }).data ?: emptyList()
+    suspend fun listMatakuliah(query: String? = null): ApiResult<List<MatakuliahDto>> = fetchAllPages { page, limit ->
+        apiService.listMatakuliah(
+            q = query?.takeIf { it.isNotBlank() },
+            page = page,
+            limit = limit
+        )
     }
 
     suspend fun getMatakuliah(id: Int): ApiResult<MatakuliahDto> = safeApiCall {

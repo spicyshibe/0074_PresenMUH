@@ -2,7 +2,12 @@ package com.example.presenmuh
 
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.data.local.SessionManager
+import com.example.presenmuh.data.model.ApiResponse
 import com.example.presenmuh.data.model.JadwalDto
+import com.example.presenmuh.data.model.PaginationMeta
+import com.example.presenmuh.data.repository.ApiResult
+import com.example.presenmuh.data.repository.fetchAllPages
+import kotlinx.coroutines.runBlocking
 import com.example.presenmuh.ui.components.toDynamicFieldsMap
 import com.example.presenmuh.ui.navigation.DestinasiAdminDashboard
 import com.example.presenmuh.ui.navigation.DestinasiAsdosDashboard
@@ -71,5 +76,28 @@ class ExampleUnitTest {
         assertEquals(Triple(2028, Calendar.MARCH, 9), PeriodDefaults.parseIsoDate("2028-03-09"))
         assertEquals("2028-03-09", PeriodDefaults.formatIsoDate(2028, Calendar.MARCH, 9))
         assertNull(PeriodDefaults.parseIsoDate("invalid-date"))
+    }
+
+    @Test
+    fun fetchAllPagesAggregatesMultiPageResponsesAndStopsAtTotal() = runBlocking {
+        var calls = 0
+        val res = fetchAllPages(pageSize = 2, maxPages = 10) { page, _ ->
+            calls++
+            when (page) {
+                1 -> ApiResponse(
+                    success = true,
+                    data = listOf("a", "b"),
+                    meta = PaginationMeta(page = 1, limit = 2, total = 3)
+                )
+                else -> ApiResponse(
+                    success = true,
+                    data = listOf("c"),
+                    meta = PaginationMeta(page = 2, limit = 2, total = 3)
+                )
+            }
+        }
+        assertTrue(res is ApiResult.Success)
+        assertEquals(2, calls)
+        assertEquals(listOf("a", "b", "c"), (res as ApiResult.Success).data)
     }
 }

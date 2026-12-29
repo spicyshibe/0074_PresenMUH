@@ -22,14 +22,15 @@ class UserRepository(private val apiService: ApiService) {
         role: String? = null,
         status: String? = null,
         query: String? = null
-    ): ApiResult<List<UserDto>> =
-        safeApiCall {
-            apiService.listUsers(
-                status = status?.takeIf { it.isNotBlank() },
-                role = role?.takeIf { it.isNotBlank() },
-                q = query?.takeIf { it.isNotBlank() }
-            ).data ?: emptyList()
-        }
+    ): ApiResult<List<UserDto>> = fetchAllPages { page, limit ->
+        apiService.listUsers(
+            status = status?.takeIf { it.isNotBlank() },
+            role = role?.takeIf { it.isNotBlank() },
+            q = query?.takeIf { it.isNotBlank() },
+            page = page,
+            limit = limit
+        )
+    }
 
     suspend fun getUser(id: Int): ApiResult<UserDto> = safeApiCall {
         apiService.getUserById(id).data ?: throw IllegalStateException("Pengguna tidak ditemukan.")

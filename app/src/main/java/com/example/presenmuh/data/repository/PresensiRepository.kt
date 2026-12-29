@@ -7,11 +7,13 @@ import com.example.presenmuh.data.network.ApiService
 class PresensiRepository(private val apiService: ApiService) {
 
     suspend fun listPresensi(jadwalId: Int? = null, query: String? = null): ApiResult<List<PresensiDto>> =
-        safeApiCall {
+        fetchAllPages { page, limit ->
             apiService.listPresensi(
                 jadwalId = jadwalId,
-                q = query?.takeIf { it.isNotBlank() }
-            ).data ?: emptyList()
+                q = query?.takeIf { it.isNotBlank() },
+                page = page,
+                limit = limit
+            )
         }
 
     suspend fun getPresensi(id: Int): ApiResult<PresensiDto> = safeApiCall {

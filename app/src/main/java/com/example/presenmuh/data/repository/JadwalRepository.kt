@@ -9,11 +9,13 @@ import com.example.presenmuh.data.network.ApiService
 class JadwalRepository(private val apiService: ApiService) {
 
     suspend fun listJadwal(query: String? = null, userId: Int? = null): ApiResult<List<JadwalDto>> =
-        safeApiCall {
+        fetchAllPages { page, limit ->
             apiService.listJadwal(
                 q = query?.takeIf { it.isNotBlank() },
-                userId = userId
-            ).data ?: emptyList()
+                userId = userId,
+                page = page,
+                limit = limit
+            )
         }
 
     suspend fun getJadwal(id: Int): ApiResult<JadwalDto> = safeApiCall {

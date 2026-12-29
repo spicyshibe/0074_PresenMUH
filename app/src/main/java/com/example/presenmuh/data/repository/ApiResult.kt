@@ -1,5 +1,6 @@
 package com.example.presenmuh.data.repository
 
+import com.example.presenmuh.data.model.ApiResponse
 import com.example.presenmuh.data.model.ErrorEnvelope
 import com.google.gson.Gson
 import retrofit2.HttpException
@@ -39,4 +40,27 @@ suspend fun <T> safeApiCall(call: suspend () -> T): ApiResult<T> {
     } catch (e: Exception) {
         ApiResult.Error(e.message ?: "Terjadi kesalahan yang tidak diketahui.")
     }
+}
+
+/**
+ * Aggregates all paginated backend pages cleanly so list screens never silently
+ * truncate past page 1 as campus data grows across semesters.
+ */
+suspend fun <T> fetchAllPages(
+    pageSize: Int = 100,
+    maxPages: Int = 50,
+    fetchPage: suspend (page: Int, limit: Int) -> ApiResponse<List<T>>
+): ApiResult<List<T>> = safeApiCall {
+    val allItems = mutableListOf<T>()
+    for (page in 1..maxPages) {
+        val resp = fetchPage(page, pageSize)
+        val chunk = resp.data ?: emptyList()
+        allItems.addAll(chunk)
+        val metaTotal = resp.meta?.total
+        val reachedEnd = chunk.isEmpty() ||
+            (metaTotal != null && allItems.size >= metaTotal) ||
+            (metaTotal == null && chunk.size < pageSize)
+        if (reachedEnd) break
+    }
+    allItems
 }
