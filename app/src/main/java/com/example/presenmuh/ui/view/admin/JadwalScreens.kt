@@ -21,16 +21,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.ContentUriHelper
 import com.example.presenmuh.data.local.PickedFilePayload
 import com.example.presenmuh.ui.common.UiText
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
 import com.example.presenmuh.ui.viewmodel.JadwalViewModel
+import java.util.Locale
 
 @Composable
 fun ManageJadwalScreen(
@@ -41,6 +44,7 @@ fun ManageJadwalScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val shortDash = stringResource(R.string.short_dash)
     var deleteId by remember { mutableStateOf<Int?>(null) }
     var showCsvDialog by remember { mutableStateOf(false) }
     var pickedCsv by remember { mutableStateOf<PickedFilePayload?>(null) }
@@ -48,7 +52,12 @@ fun ManageJadwalScreen(
 
     val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            ContentUriHelper.readUriBytes(context, uri, "jadwal.csv", "text/csv")
+            ContentUriHelper.readUriBytes(
+                context,
+                uri,
+                AppConstants.Export.CSV_DEFAULT_JADWAL,
+                AppConstants.Network.CSV_PICKER_MIME
+            )
                 .onSuccess {
                     pickedCsv = it
                     csvLocalError = null
@@ -73,64 +82,73 @@ fun ManageJadwalScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = Dimens.SpaceLg)
                     .verticalScroll(rememberScrollState())
             ) {
-                FigmaScreenHeader(title = "Jadwal")
+                FigmaScreenHeader(title = stringResource(R.string.title_manage_jadwal))
                 CompactSearchField(
                     query = state.searchQuery,
                     onQueryChange = { viewModel.updateSearch(it) },
-                    placeholder = "Cari hari, matakuliah, kelas, ruangan..."
+                    placeholder = stringResource(R.string.jadwal_search_hint)
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Dimens.Space12))
                 ErrorBanner(csvLocalError ?: state.errorMessage)
                 SuccessBanner(state.successMessage)
                 if (state.successMessage != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Dimens.SpaceMd))
                 }
 
                 if (state.isLoading && state.jadwalList.isEmpty()) {
                     LoadingBox()
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, LavenderBorder),
+                        shape = RoundedCornerShape(Dimens.RadiusCard),
+                        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                         color = WhiteBg,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             Row(
                                 modifier = Modifier
-                                    .width(560.dp)
+                                    .width(Dimens.TableJadwalWidth)
                                     .background(LavenderSurface)
-                                    .padding(vertical = 10.dp, horizontal = 10.dp)
+                                    .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                             ) {
-                                Text("Hari", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(64.dp))
-                                Text("Jam", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(92.dp))
-                                Text("Mata Kuliah", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(126.dp))
-                                Text("Kls", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(48.dp))
-                                Text("Ruangan", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(82.dp))
-                                Text("Action", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(134.dp))
+                                Text(stringResource(R.string.col_hari), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColJadwalHari))
+                                Text(stringResource(R.string.col_jam), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColJadwalJam))
+                                Text(stringResource(R.string.col_mata_kuliah), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColJadwalMk))
+                                Text(stringResource(R.string.col_kelas_short), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColJadwalKelas))
+                                Text(stringResource(R.string.col_ruangan), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColJadwalRuangan))
+                                Text(stringResource(R.string.col_action), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColJadwalAction))
                             }
-                            HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(560.dp))
+                            HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(Dimens.TableJadwalWidth))
                             if (state.jadwalList.isEmpty()) {
-                                Box(modifier = Modifier.width(340.dp)) {
-                                    EmptyStateView("Belum ada jadwal mengajar.")
+                                Box(modifier = Modifier.width(Dimens.WidthEmptyTable)) {
+                                    EmptyStateView(stringResource(R.string.jadwal_empty))
                                 }
                             } else {
                                 state.jadwalList.forEachIndexed { idx, j ->
                                     Row(
                                         modifier = Modifier
-                                            .width(560.dp)
-                                            .padding(vertical = 8.dp, horizontal = 10.dp),
+                                            .width(Dimens.TableJadwalWidth)
+                                            .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.Space10),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(j.hari, fontSize = 11.sp, color = PurpleInk, modifier = Modifier.width(64.dp))
-                                        Text("${j.jamMasuk.take(5)}-${j.jamKeluar.take(5)}", fontSize = 11.sp, color = MutedText, modifier = Modifier.width(92.dp))
-                                        Text(j.matakuliah, fontSize = 11.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(126.dp))
-                                        Text(j.kelas ?: "-", fontSize = 11.sp, color = MutedText, modifier = Modifier.width(48.dp))
-                                        Text(j.ruangan, fontSize = 11.sp, color = MutedText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(82.dp))
-                                        Box(modifier = Modifier.width(134.dp)) {
+                                        Text(j.hari, fontSize = Dimens.TextXs, color = PurpleInk, modifier = Modifier.width(Dimens.ColJadwalHari))
+                                        Text(
+                                            stringResource(
+                                                R.string.time_range_fmt,
+                                                j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN),
+                                                j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                                            ),
+                                            fontSize = Dimens.TextXs,
+                                            color = MutedText,
+                                            modifier = Modifier.width(Dimens.ColJadwalJam)
+                                        )
+                                        Text(j.matakuliah, fontSize = Dimens.TextXs, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(Dimens.ColJadwalMk))
+                                        Text(j.kelas ?: shortDash, fontSize = Dimens.TextXs, color = MutedText, modifier = Modifier.width(Dimens.ColJadwalKelas))
+                                        Text(j.ruangan, fontSize = Dimens.TextXs, color = MutedText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(Dimens.ColJadwalRuangan))
+                                        Box(modifier = Modifier.width(Dimens.ColJadwalAction)) {
                                             FigmaTableActionGroup(
                                                 onEdit = { onNavigateForm(j.id) },
                                                 onDelete = { deleteId = j.id },
@@ -139,25 +157,25 @@ fun ManageJadwalScreen(
                                         }
                                     }
                                     if (idx < state.jadwalList.lastIndex) {
-                                        HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(560.dp))
+                                        HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(Dimens.TableJadwalWidth))
                                     }
                                 }
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(92.dp))
+                Spacer(Modifier.height(Dimens.SpaceDoubleFabBottom))
             }
 
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(Dimens.SpaceLg),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space10),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FigmaPrimaryPillButton(
-                    text = "Upload CSV",
+                    text = stringResource(R.string.action_upload_csv),
                     onClick = {
                         pickedCsv = null
                         showCsvDialog = true
@@ -167,9 +185,9 @@ fun ManageJadwalScreen(
                     onClick = { onNavigateForm(0) },
                     containerColor = PurplePrimary,
                     contentColor = WhiteBg,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(Dimens.RadiusLg)
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Tambah Jadwal")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_jadwal))
                 }
             }
         }
@@ -177,9 +195,9 @@ fun ManageJadwalScreen(
 
     deleteId?.let { id ->
         FigmaConfirmDialog(
-            title = "Konfirmasi Hapus",
-            message = "Anda yakin untuk Menghapus Jadwal ini?",
-            confirmText = "Hapus",
+            title = stringResource(R.string.dialog_delete_title),
+            message = stringResource(R.string.dialog_delete_jadwal_msg),
+            confirmText = stringResource(R.string.action_hapus),
             onConfirm = {
                 deleteId = null
                 viewModel.deleteJadwal(id)
@@ -190,10 +208,10 @@ fun ManageJadwalScreen(
 
     if (showCsvDialog) {
         FigmaCsvUploadDialog(
-            fieldLabel = "Data Jadwal :",
+            fieldLabel = stringResource(R.string.csv_field_jadwal),
             selectedFileName = pickedCsv?.fileName,
             isLoading = state.isLoading,
-            onPickFile = { csvPicker.launch(arrayOf("text/*", "text/csv", "application/vnd.ms-excel")) },
+            onPickFile = { csvPicker.launch(AppConstants.Network.CSV_PICKER_MIMES) },
             onUpload = {
                 pickedCsv?.let {
                     showCsvDialog = false
@@ -215,8 +233,9 @@ fun JadwalFormScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val hariOptions = stringArrayResource(R.array.hari_options)
 
-    var hari by remember { mutableStateOf("Senin") }
+    var hari by remember(jadwalId) { mutableStateOf(hariOptions.firstOrNull().orEmpty()) }
     var selectedMkId by remember { mutableStateOf<Int?>(null) }
     var jamMasuk by remember { mutableStateOf("") }
     var jamKeluar by remember { mutableStateOf("") }
@@ -243,8 +262,8 @@ fun JadwalFormScreen(
             val j = state.selectedJadwal!!
             hari = j.hari
             selectedMkId = j.idMatakuliah
-            jamMasuk = j.jamMasuk.take(5)
-            jamKeluar = j.jamKeluar.take(5)
+            jamMasuk = j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+            jamKeluar = j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
             ruangan = j.ruangan
             kelas = j.kelas ?: ""
             selectedInstrukturId = j.idInstruktur
@@ -255,13 +274,13 @@ fun JadwalFormScreen(
     }
 
     val openTimePicker: (Boolean) -> Unit = { isMasuk ->
-        val cur = (if (isMasuk) jamMasuk else jamKeluar).split(":")
-        val h = cur.getOrNull(0)?.toIntOrNull() ?: 8
-        val m = cur.getOrNull(1)?.toIntOrNull() ?: 0
+        val cur = (if (isMasuk) jamMasuk else jamKeluar).split(AppConstants.Format.TIME_SEPARATOR)
+        val h = cur.getOrNull(0)?.toIntOrNull() ?: AppConstants.Bounds.DEFAULT_PICKER_HOUR
+        val m = cur.getOrNull(1)?.toIntOrNull() ?: AppConstants.Bounds.DEFAULT_PICKER_MINUTE
         TimePickerDialog(
             context,
             { _, hourOfDay, minute ->
-                val fmt = String.format("%02d:%02d", hourOfDay, minute)
+                val fmt = String.format(Locale.US, AppConstants.Format.TIME_FORMAT, hourOfDay, minute)
                 if (isMasuk) jamMasuk = fmt else jamKeluar = fmt
             },
             h,
@@ -278,12 +297,12 @@ fun JadwalFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12)
         ) {
             FigmaScreenHeader(
-                title = "Jadwal",
+                title = stringResource(R.string.title_form_jadwal),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -292,19 +311,25 @@ fun JadwalFormScreen(
 
             // Hari
             Column {
-                Text("Hari", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.padding(bottom = 6.dp))
+                Text(
+                    stringResource(R.string.col_hari),
+                    fontSize = Dimens.TextMd,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurpleInk,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+                )
                 ExposedDropdownMenuBox(expanded = showHariMenu, onExpandedChange = { showHariMenu = !showHariMenu }) {
                     OutlinedTextField(
                         value = hari,
                         onValueChange = {},
                         readOnly = true,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showHariMenu) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
                     )
                     ExposedDropdownMenu(expanded = showHariMenu, onDismissRequest = { showHariMenu = false }, containerColor = WhiteBg) {
-                        listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu").forEach { d ->
+                        hariOptions.forEach { d ->
                             DropdownMenuItem(text = { Text(d) }, onClick = { hari = d; showHariMenu = false })
                         }
                     }
@@ -312,24 +337,32 @@ fun JadwalFormScreen(
             }
 
             // Mata Kuliah
-            val mkLabel = state.matakuliahOptions.find { it.id == selectedMkId }?.let { "${it.namaMatakuliah} (SMT ${it.semester})" } ?: ""
+            val mkLabel = state.matakuliahOptions.find { it.id == selectedMkId }?.let {
+                stringResource(R.string.mk_short_fmt, it.namaMatakuliah, it.semester)
+            } ?: ""
             Column {
-                Text("Mata Kuliah", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.padding(bottom = 6.dp))
+                Text(
+                    stringResource(R.string.col_mata_kuliah),
+                    fontSize = Dimens.TextMd,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurpleInk,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+                )
                 ExposedDropdownMenuBox(expanded = showMkMenu, onExpandedChange = { showMkMenu = !showMkMenu }) {
                     OutlinedTextField(
                         value = mkLabel,
                         onValueChange = {},
                         readOnly = true,
-                        placeholder = { Text("Pilih mata kuliah", fontSize = 13.sp, color = MutedText) },
+                        placeholder = { Text(stringResource(R.string.hint_select_matakuliah), fontSize = Dimens.TextMd, color = MutedText) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMkMenu) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
                     )
                     ExposedDropdownMenu(expanded = showMkMenu, onDismissRequest = { showMkMenu = false }, containerColor = WhiteBg) {
                         state.matakuliahOptions.forEach { mk ->
                             DropdownMenuItem(
-                                text = { Text("${mk.namaMatakuliah} (SMT ${mk.semester} / ${mk.tahunAjaran})") },
+                                text = { Text(stringResource(R.string.mk_full_fmt, mk.namaMatakuliah, mk.semester, mk.tahunAjaran)) },
                                 onClick = { selectedMkId = mk.id; showMkMenu = false }
                             )
                         }
@@ -338,56 +371,66 @@ fun JadwalFormScreen(
             }
 
             // Side-by-side Jam masuk & Jam keluar matching Figma 21_admin_form_jadwal
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
                 FigmaLabeledField(
-                    label = "Jam masuk",
+                    label = stringResource(R.string.label_jam_masuk),
                     value = jamMasuk,
                     onValueChange = {},
-                    placeholder = "HH:mm",
+                    placeholder = stringResource(R.string.hint_time_hhmm),
                     readOnly = true,
-                    trailingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, tint = MutedText, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = {
+                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = MutedText, modifier = Modifier.size(Dimens.IconMd))
+                    },
                     onClickReadOnly = { openTimePicker(true) },
                     modifier = Modifier.weight(1f)
                 )
                 FigmaLabeledField(
-                    label = "Jam keluar",
+                    label = stringResource(R.string.label_jam_keluar),
                     value = jamKeluar,
                     onValueChange = {},
-                    placeholder = "HH:mm",
+                    placeholder = stringResource(R.string.hint_time_hhmm),
                     readOnly = true,
-                    trailingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, tint = MutedText, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = {
+                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = MutedText, modifier = Modifier.size(Dimens.IconMd))
+                    },
                     onClickReadOnly = { openTimePicker(false) },
                     modifier = Modifier.weight(1f)
                 )
             }
 
             FigmaLabeledField(
-                label = "Ruangan",
+                label = stringResource(R.string.col_ruangan),
                 value = ruangan,
                 onValueChange = { ruangan = it },
-                placeholder = "Contoh: Lab Komputer 1"
+                placeholder = stringResource(R.string.hint_ruangan)
             )
 
             // Resolved OI-02: optional Kls field matching table column
             FigmaLabeledField(
-                label = "Kelas (Opsional)",
+                label = stringResource(R.string.label_kelas_optional),
                 value = kelas,
                 onValueChange = { kelas = it },
-                placeholder = "Contoh: TI-A"
+                placeholder = stringResource(R.string.hint_kelas)
             )
 
             // Nama Instruktur
             val instLabel = state.instrukturOptions.find { it.id == selectedInstrukturId }?.nama ?: ""
             Column {
-                Text("Nama Instruktur", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.padding(bottom = 6.dp))
+                Text(
+                    stringResource(R.string.label_nama_instruktur),
+                    fontSize = Dimens.TextMd,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PurpleInk,
+                    modifier = Modifier.padding(bottom = Dimens.SpaceSm)
+                )
                 ExposedDropdownMenuBox(expanded = showInstrukturMenu, onExpandedChange = { showInstrukturMenu = !showInstrukturMenu }) {
                     OutlinedTextField(
                         value = instLabel,
                         onValueChange = {},
                         readOnly = true,
-                        placeholder = { Text("Pilih instruktur", fontSize = 13.sp, color = MutedText) },
+                        placeholder = { Text(stringResource(R.string.hint_select_instruktur), fontSize = Dimens.TextMd, color = MutedText) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showInstrukturMenu) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(Dimens.RadiusField),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PurplePrimary, unfocusedBorderColor = LavenderBorder),
                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
                     )
@@ -407,10 +450,10 @@ fun JadwalFormScreen(
                 .filter { it.id in selectedAsistenIds }
                 .joinToString(", ") { it.nama }
             FigmaLabeledField(
-                label = "Nama Asisten",
+                label = stringResource(R.string.label_nama_asisten),
                 value = asistenLabel,
                 onValueChange = {},
-                placeholder = "Pilih asisten",
+                placeholder = stringResource(R.string.hint_select_asisten),
                 readOnly = true,
                 trailingIcon = { Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = MutedText) },
                 onClickReadOnly = { showAsistenDialog = true }
@@ -421,23 +464,23 @@ fun JadwalFormScreen(
                 onFieldsChange = { dynamicFields = it }
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Dimens.SpaceSm))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 FigmaPrimaryPillButton(
-                    text = "Simpan",
+                    text = stringResource(R.string.action_save),
                     isLoading = state.isLoading,
                     onClick = { showConfirmSave = true }
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Dimens.Space20))
         }
     }
 
     if (showConfirmSave) {
         FigmaConfirmDialog(
-            title = "Konfirmasi",
-            message = "Anda yakin untuk menyimpan data Jadwal ini?",
-            confirmText = "Simpan",
+            title = stringResource(R.string.confirm_title),
+            message = stringResource(R.string.dialog_save_jadwal_msg),
+            confirmText = stringResource(R.string.action_save),
             onConfirm = {
                 showConfirmSave = false
                 viewModel.saveJadwal(
@@ -462,12 +505,14 @@ fun JadwalFormScreen(
         AlertDialog(
             onDismissRequest = { showAsistenDialog = false },
             containerColor = WhiteBg,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Pilih Nama Asisten", fontWeight = FontWeight.Bold, color = PurpleInk) },
+            shape = RoundedCornerShape(Dimens.RadiusDialog),
+            title = {
+                Text(stringResource(R.string.dialog_pick_asisten_title), fontWeight = FontWeight.Bold, color = PurpleInk)
+            },
             text = {
-                Column(modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.heightIn(max = Dimens.DialogMaxHeightMd).verticalScroll(rememberScrollState())) {
                     if (state.asistenOptions.isEmpty()) {
-                        Text("Belum ada pengguna berstatus ASISTEN.", color = MutedText, fontSize = 13.sp)
+                        Text(stringResource(R.string.dialog_pick_asisten_empty), color = MutedText, fontSize = Dimens.TextMd)
                     } else {
                         state.asistenOptions.forEach { u ->
                             val checked = u.id in selectedAsistenIds
@@ -477,7 +522,7 @@ fun JadwalFormScreen(
                                     .clickable {
                                         selectedAsistenIds = if (checked) selectedAsistenIds - u.id else selectedAsistenIds + u.id
                                     }
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = Dimens.SpaceXs),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
@@ -486,7 +531,7 @@ fun JadwalFormScreen(
                                         selectedAsistenIds = if (c) selectedAsistenIds + u.id else selectedAsistenIds - u.id
                                     }
                                 )
-                                Text("${u.nama} (${u.username})", fontSize = 13.sp, color = PurpleInk)
+                                Text(stringResource(R.string.asisten_item_fmt, u.nama, u.username), fontSize = Dimens.TextMd, color = PurpleInk)
                             }
                         }
                     }
@@ -495,9 +540,9 @@ fun JadwalFormScreen(
             confirmButton = {
                 Button(
                     onClick = { showAsistenDialog = false },
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(Dimens.RadiusPill),
                     colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                ) { Text("Selesai") }
+                ) { Text(stringResource(R.string.action_done)) }
             }
         )
     }
@@ -512,6 +557,7 @@ fun JadwalDetailScreen(
     onNavigateEdit: (Int) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val dashEmpty = stringResource(R.string.dash_empty)
 
     LaunchedEffect(jadwalId) {
         viewModel.loadDetail(jadwalId)
@@ -525,11 +571,11 @@ fun JadwalDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = Dimens.Space18)
                 .verticalScroll(rememberScrollState())
         ) {
             FigmaScreenHeader(
-                title = "Detail Jadwal",
+                title = stringResource(R.string.title_detail_jadwal),
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -539,20 +585,33 @@ fun JadwalDetailScreen(
             } else {
                 state.selectedJadwal?.let { j ->
                     val rows = buildList {
-                        add("Hari" to j.hari)
-                        add("Nama" to j.matakuliah)
-                        add("Jam Masuk" to "${j.jamMasuk.take(5)} WIB")
-                        add("Jam Keluar" to "${j.jamKeluar.take(5)} WIB")
-                        add("Ruangan" to j.ruangan)
-                        if (!j.kelas.isNullOrBlank()) add("Kelas" to j.kelas)
-                        add("Nama Instruktur" to (j.namaInstruktur ?: "—"))
-                        add("Nama Asisten" to j.namaAsisten.ifBlank { "—" })
+                        add(stringResource(R.string.col_hari) to j.hari)
+                        add(stringResource(R.string.col_nama) to j.matakuliah)
+                        add(
+                            stringResource(R.string.label_jam_masuk_cap) to stringResource(
+                                R.string.time_wib_fmt,
+                                j.jamMasuk.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                            )
+                        )
+                        add(
+                            stringResource(R.string.label_jam_keluar_cap) to stringResource(
+                                R.string.time_wib_fmt,
+                                j.jamKeluar.take(AppConstants.Bounds.TIME_HH_MM_LEN)
+                            )
+                        )
+                        add(stringResource(R.string.col_ruangan) to j.ruangan)
+                        if (!j.kelas.isNullOrBlank()) add(stringResource(R.string.col_kelas) to j.kelas)
+                        add(stringResource(R.string.label_nama_instruktur) to (j.namaInstruktur ?: dashEmpty))
+                        add(stringResource(R.string.label_nama_asisten) to j.namaAsisten.ifBlank { dashEmpty })
                         j.dynamicFields?.forEach { (k, v) -> add(k to v) }
                     }
                     FigmaDetailCard(rows = rows)
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(Dimens.Space24))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                        FigmaPrimaryPillButton(text = "Ubah", onClick = { onNavigateEdit(j.id) })
+                        FigmaPrimaryPillButton(
+                            text = stringResource(R.string.action_change),
+                            onClick = { onNavigateEdit(j.id) }
+                        )
                     }
                 }
             }

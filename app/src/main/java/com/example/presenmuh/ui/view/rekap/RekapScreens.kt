@@ -20,11 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.presenmuh.R
+import com.example.presenmuh.data.local.AppConstants
 import com.example.presenmuh.data.local.PeriodDefaults
 import com.example.presenmuh.ui.components.*
 import com.example.presenmuh.ui.theme.*
@@ -58,24 +60,24 @@ fun AdminPresensiScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = Dimens.SpaceLg)
                     .verticalScroll(rememberScrollState())
             ) {
-                FigmaScreenHeader(title = "Presensi")
+                FigmaScreenHeader(title = stringResource(R.string.title_admin_presensi))
                 CompactSearchField(
                     query = state.searchQuery,
                     onQueryChange = { presensiViewModel.updateSearch(it) },
-                    placeholder = "Cari tanggal, MK, atau nama..."
+                    placeholder = stringResource(R.string.admin_presensi_search_hint)
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Dimens.Space12))
                 ErrorBanner(state.errorMessage)
 
                 if (state.isLoading && state.list.isEmpty()) {
                     LoadingBox()
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, LavenderBorder),
+                        shape = RoundedCornerShape(Dimens.RadiusCard),
+                        border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                         color = WhiteBg,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -84,26 +86,26 @@ fun AdminPresensiScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(LavenderSurface)
-                                    .padding(vertical = 10.dp, horizontal = 10.dp)
+                                    .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                             ) {
-                                Text("Tanggal", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.28f))
-                                Text("MK", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.40f))
-                                Text("Nama", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 12.sp, modifier = Modifier.weight(0.32f))
+                                Text(stringResource(R.string.col_tanggal), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.28f))
+                                Text(stringResource(R.string.col_mk_short), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.40f))
+                                Text(stringResource(R.string.col_nama), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextSm, modifier = Modifier.weight(0.32f))
                             }
                             HorizontalDivider(color = SubtleDivider)
                             if (state.list.isEmpty()) {
-                                EmptyStateView("Belum ada catatan presensi masuk.")
+                                EmptyStateView(stringResource(R.string.admin_presensi_empty))
                             } else {
                                 state.list.forEachIndexed { idx, p ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 10.dp, horizontal = 10.dp),
+                                            .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(p.tanggal.take(10), fontSize = 11.sp, color = PurpleInk, modifier = Modifier.weight(0.28f))
-                                        Text(p.matakuliah, fontSize = 11.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.40f))
-                                        Text(p.nama, fontSize = 11.sp, color = MutedText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
+                                        Text(p.tanggal.take(AppConstants.Bounds.ISO_DATE_LEN), fontSize = Dimens.TextXs, color = PurpleInk, modifier = Modifier.weight(0.28f))
+                                        Text(p.matakuliah, fontSize = Dimens.TextXs, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.40f))
+                                        Text(p.nama, fontSize = Dimens.TextXs, color = MutedText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.32f))
                                     }
                                     if (idx < state.list.lastIndex) {
                                         HorizontalDivider(color = SubtleDivider)
@@ -113,17 +115,16 @@ fun AdminPresensiScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(84.dp))
+                Spacer(Modifier.height(Dimens.SpaceCtaBottom))
             }
 
             FigmaPrimaryPillButton(
-                text = "Cetak Gaji",
+                text = stringResource(R.string.btn_cetak_gaji),
                 onClick = onNavigateCetakGaji,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
-                    .height(48.dp)
+                    .padding(horizontal = Dimens.SpaceXl, vertical = Dimens.SpaceLg)
             )
         }
     }
@@ -159,11 +160,11 @@ fun RekapPerolehanGajiScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = Dimens.SpaceLg)
                     .verticalScroll(rememberScrollState())
             ) {
                 FigmaScreenHeader(
-                    title = "Rekap Perolehan Gaji",
+                    title = stringResource(R.string.title_cetak_gaji),
                     canNavigateBack = true,
                     onNavigateBack = onNavigateBack,
                     trailing = {
@@ -171,24 +172,28 @@ fun RekapPerolehanGajiScreen(
                             rekapViewModel.loadArsip()
                             showArsipDialog = true
                         }) {
-                            Icon(Icons.Filled.History, contentDescription = "Arsip Cetak", tint = PurplePrimary)
+                            Icon(
+                                Icons.Filled.History,
+                                contentDescription = stringResource(R.string.cd_arsip_cetak),
+                                tint = PurplePrimary
+                            )
                         }
                     }
                 )
 
-                // Month range filter matching 31_admin_cetak_gaji: Bulan : [YYYY-MM] - [YYYY-MM] (unlimited year stepper)
+                // Month range filter: Bulan : [YYYY-MM] - [YYYY-MM] (unlimited year stepper)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
                 ) {
-                    Text("Bulan :", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk)
+                    Text(stringResource(R.string.label_bulan_colon), fontSize = Dimens.TextMd, fontWeight = FontWeight.SemiBold, color = PurpleInk)
                     MonthPickerField(
                         value = state.bulanAwal,
                         onClick = { pickerTarget = MonthPickerTarget.AWAL },
                         modifier = Modifier.weight(1f)
                     )
-                    Text("-", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PurpleInk)
+                    Text(stringResource(R.string.range_dash), fontSize = Dimens.TextSubtitle, fontWeight = FontWeight.Bold, color = PurpleInk)
                     MonthPickerField(
                         value = state.bulanAkhir,
                         onClick = { pickerTarget = MonthPickerTarget.AKHIR },
@@ -196,100 +201,100 @@ fun RekapPerolehanGajiScreen(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Dimens.Space10))
                 CompactSearchField(
                     query = state.searchQuery,
                     onQueryChange = { rekapViewModel.updateSearch(it) },
-                    placeholder = "Cari nama, matakuliah, tahun ajaran..."
+                    placeholder = stringResource(R.string.rekap_search_hint)
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Dimens.Space10))
                 ErrorBanner(state.errorMessage)
                 SuccessBanner(state.successMessage)
                 if (state.successMessage != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Dimens.SpaceMd))
                 }
 
                 // 8-column table: Tanggal | Nama | MK | Semester | Tahun Ajaran | Status | Kehadiran | Gaji
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     color = WhiteBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                         Row(
                             modifier = Modifier
-                                .width(780.dp)
+                                .width(Dimens.TableRekapWidth)
                                 .background(LavenderSurface)
-                                .padding(vertical = 10.dp, horizontal = 10.dp)
+                                .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10)
                         ) {
-                            Text("Tanggal", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(86.dp))
-                            Text("Nama", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(116.dp))
-                            Text("MK", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(140.dp))
-                            Text("Semester", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(66.dp))
-                            Text("Tahun Ajaran", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(92.dp))
-                            Text("Status", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(86.dp))
-                            Text("Kehadiran", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(74.dp))
-                            Text("Gaji", fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = 11.sp, modifier = Modifier.width(100.dp))
+                            Text(stringResource(R.string.col_tanggal), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapTanggal))
+                            Text(stringResource(R.string.col_nama), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapNama))
+                            Text(stringResource(R.string.col_mk_short), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapMk))
+                            Text(stringResource(R.string.col_semester), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapSemester))
+                            Text(stringResource(R.string.col_tahun_ajaran), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapTa))
+                            Text(stringResource(R.string.col_status), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapStatus))
+                            Text(stringResource(R.string.col_kehadiran), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapKehadiran))
+                            Text(stringResource(R.string.col_gaji), fontWeight = FontWeight.Bold, color = PurpleHeaderInk, fontSize = Dimens.TextXs, modifier = Modifier.width(Dimens.ColRekapGaji))
                         }
-                        HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(780.dp))
+                        HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(Dimens.TableRekapWidth))
                         if (state.isLoading && state.rows.isEmpty()) {
-                            Box(modifier = Modifier.width(340.dp)) { LoadingBox() }
+                            Box(modifier = Modifier.width(Dimens.WidthEmptyTable)) { LoadingBox() }
                         } else if (state.rows.isEmpty()) {
-                            Box(modifier = Modifier.width(340.dp)) {
-                                EmptyStateView("Tidak ada data kehadiran pada rentang bulan tersebut.")
+                            Box(modifier = Modifier.width(Dimens.WidthEmptyTable)) {
+                                EmptyStateView(stringResource(R.string.rekap_empty))
                             }
                         } else {
                             state.rows.forEachIndexed { idx, r ->
                                 Row(
                                     modifier = Modifier
-                                        .width(780.dp)
-                                        .padding(vertical = 10.dp, horizontal = 10.dp),
+                                        .width(Dimens.TableRekapWidth)
+                                        .padding(vertical = Dimens.Space10, horizontal = Dimens.Space10),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(r.tanggal.take(10), fontSize = 11.sp, color = MutedText, modifier = Modifier.width(86.dp))
-                                    Text(r.nama, fontSize = 11.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(116.dp))
-                                    Text(r.matakuliah, fontSize = 11.sp, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(140.dp))
-                                    Text("${r.semester}", fontSize = 11.sp, color = MutedText, modifier = Modifier.width(66.dp))
-                                    Text(r.tahunAjaran, fontSize = 11.sp, color = MutedText, modifier = Modifier.width(92.dp))
-                                    Text(r.statusPengajar, fontSize = 11.sp, color = PurpleHeaderInk, fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
-                                    Text("${r.totalKehadiran}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.width(74.dp))
-                                    Text(rekapViewModel.formatRupiah(r.totalGaji), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PurplePrimary, modifier = Modifier.width(100.dp))
+                                    Text(r.tanggal.take(AppConstants.Bounds.ISO_DATE_LEN), fontSize = Dimens.TextXs, color = MutedText, modifier = Modifier.width(Dimens.ColRekapTanggal))
+                                    Text(r.nama, fontSize = Dimens.TextXs, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(Dimens.ColRekapNama))
+                                    Text(r.matakuliah, fontSize = Dimens.TextXs, color = PurpleInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(Dimens.ColRekapMk))
+                                    Text("${r.semester}", fontSize = Dimens.TextXs, color = MutedText, modifier = Modifier.width(Dimens.ColRekapSemester))
+                                    Text(r.tahunAjaran, fontSize = Dimens.TextXs, color = MutedText, modifier = Modifier.width(Dimens.ColRekapTa))
+                                    Text(r.statusPengajar, fontSize = Dimens.TextXs, color = PurpleHeaderInk, fontWeight = FontWeight.Medium, modifier = Modifier.width(Dimens.ColRekapStatus))
+                                    Text("${r.totalKehadiran}", fontSize = Dimens.TextXs, fontWeight = FontWeight.SemiBold, color = PurpleInk, modifier = Modifier.width(Dimens.ColRekapKehadiran))
+                                    Text(rekapViewModel.formatRupiah(r.totalGaji), fontSize = Dimens.TextXs, fontWeight = FontWeight.Bold, color = PurplePrimary, modifier = Modifier.width(Dimens.ColRekapGaji))
                                 }
                                 if (idx < state.rows.lastIndex) {
-                                    HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(780.dp))
+                                    HorizontalDivider(color = SubtleDivider, modifier = Modifier.width(Dimens.TableRekapWidth))
                                 }
                             }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Dimens.Space12))
                 Surface(
                     color = LavenderLight,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    shape = RoundedCornerShape(Dimens.RadiusMd),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = Dimens.Space14, vertical = Dimens.Space12),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total Pembayaran", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PurpleInk)
-                        Text(rekapViewModel.formatRupiah(state.grandTotal), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PurplePrimary)
+                        Text(stringResource(R.string.label_total_pembayaran), fontSize = Dimens.TextMd, fontWeight = FontWeight.Bold, color = PurpleInk)
+                        Text(rekapViewModel.formatRupiah(state.grandTotal), fontSize = Dimens.TextLg, fontWeight = FontWeight.Bold, color = PurplePrimary)
                     }
                 }
-                Spacer(Modifier.height(84.dp))
+                Spacer(Modifier.height(Dimens.SpaceCtaBottom))
             }
 
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp)
+                    .padding(Dimens.SpaceLg)
             ) {
                 FigmaPrimaryPillButton(
-                    text = "Cetak",
+                    text = stringResource(R.string.btn_cetak),
                     isLoading = state.isLoading,
                     onClick = { showExportDialog = true }
                 )
@@ -299,7 +304,7 @@ fun RekapPerolehanGajiScreen(
 
     if (showExportDialog) {
         ExportFormatDialog(
-            title = "Cetak Rekap Perolehan Gaji",
+            title = stringResource(R.string.dialog_export_payroll_title),
             onExportPdf = {
                 rekapViewModel.cetakAndExport(asPdf = true) { file ->
                     rekapViewModel.buildOpenIntent(file).onSuccess { intent ->
@@ -322,25 +327,50 @@ fun RekapPerolehanGajiScreen(
         AlertDialog(
             onDismissRequest = { showArsipDialog = false },
             containerColor = WhiteBg,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Arsip Cetak Gaji", fontWeight = FontWeight.Bold, color = PurpleInk) },
+            shape = RoundedCornerShape(Dimens.RadiusDialog),
+            title = {
+                Text(stringResource(R.string.dialog_arsip_title), fontWeight = FontWeight.Bold, color = PurpleInk)
+            },
             text = {
-                Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = Dimens.DialogMaxHeightXl).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
+                ) {
                     if (state.arsipList.isEmpty()) {
-                        Text("Belum ada arsip pencetakan gaji.", fontSize = 13.sp, color = MutedText)
+                        Text(stringResource(R.string.dialog_arsip_empty), fontSize = Dimens.TextMd, color = MutedText)
                     } else {
                         state.arsipList.forEach { a ->
-                            Surface(color = LavenderLight, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, LavenderBorder)) {
+                            Surface(color = LavenderLight, shape = RoundedCornerShape(Dimens.RadiusField), border = BorderStroke(Dimens.StrokeHairline, LavenderBorder)) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(Dimens.Space10),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("${a.nama} • ${a.matakuliah}", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PurpleInk)
-                                        Text("${a.bulanAwal} s.d. ${a.bulanAkhir} • ${a.totalKehadiran}x = ${rekapViewModel.formatRupiah(a.totalGaji)}", fontSize = 11.sp, color = MutedText)
+                                        Text(
+                                            stringResource(R.string.arsip_header_fmt, a.nama, a.matakuliah),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = Dimens.TextSm,
+                                            color = PurpleInk
+                                        )
+                                        Text(
+                                            stringResource(
+                                                R.string.arsip_subtitle_fmt,
+                                                a.bulanAwal,
+                                                a.bulanAkhir,
+                                                a.totalKehadiran,
+                                                rekapViewModel.formatRupiah(a.totalGaji)
+                                            ),
+                                            fontSize = Dimens.TextXs,
+                                            color = MutedText
+                                        )
                                     }
                                     IconButton(onClick = { rekapViewModel.deleteArsip(a.id) }) {
-                                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Hapus arsip", tint = DangerRed, modifier = Modifier.size(18.dp))
+                                        Icon(
+                                            Icons.Filled.DeleteOutline,
+                                            contentDescription = stringResource(R.string.cd_delete_arsip),
+                                            tint = DangerRed,
+                                            modifier = Modifier.size(Dimens.IconMd)
+                                        )
                                     }
                                 }
                             }
@@ -351,9 +381,9 @@ fun RekapPerolehanGajiScreen(
             confirmButton = {
                 Button(
                     onClick = { showArsipDialog = false },
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(Dimens.RadiusPill),
                     colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                ) { Text("Tutup") }
+                ) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
@@ -361,7 +391,7 @@ fun RekapPerolehanGajiScreen(
     pickerTarget?.let { target ->
         val isStart = target == MonthPickerTarget.AWAL
         MonthYearPickerDialog(
-            title = if (isStart) "Pilih Bulan Awal" else "Pilih Bulan Akhir",
+            title = stringResource(if (isStart) R.string.dialog_picker_start_title else R.string.dialog_picker_end_title),
             initialYm = if (isStart) state.bulanAwal else state.bulanAkhir,
             minYm = if (isStart) null else state.bulanAwal,
             onSelect = { chosen ->
@@ -397,11 +427,11 @@ private fun MonthPickerField(
             trailingIcon = {
                 Icon(
                     imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = "Pilih bulan",
+                    contentDescription = stringResource(R.string.cd_select_month),
                     tint = PurplePrimary
                 )
             },
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(Dimens.RadiusField),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PurplePrimary,
                 unfocusedBorderColor = LavenderBorder
@@ -411,7 +441,7 @@ private fun MonthPickerField(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(Dimens.RadiusField))
                 .clickable(onClick = onClick)
         )
     }
@@ -430,76 +460,77 @@ private fun MonthYearPickerDialog(
     var displayYear by remember(initialYm) {
         mutableStateOf(PeriodDefaults.parseYearMonth(initialYm)?.first ?: fallbackYear)
     }
+    val monthNames = stringArrayResource(R.array.month_short_names).toList()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WhiteBg,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(Dimens.RadiusDialog),
         title = { Text(title, fontWeight = FontWeight.Bold, color = PurpleInk) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(Dimens.RadiusMd),
                     color = LavenderLight,
-                    border = BorderStroke(1.dp, LavenderBorder),
+                    border = BorderStroke(Dimens.StrokeHairline, LavenderBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceXs),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { if (displayYear > 1970) displayYear -= 1 }) {
-                            Icon(Icons.Filled.ChevronLeft, contentDescription = "Tahun sebelumnya", tint = PurplePrimary)
+                        IconButton(onClick = { if (displayYear > AppConstants.Bounds.PICKER_MIN_YEAR) displayYear -= 1 }) {
+                            Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.cd_prev_year), tint = PurplePrimary)
                         }
                         Text(
                             text = displayYear.toString(),
-                            fontSize = 18.sp,
+                            fontSize = Dimens.TextPickerYear,
                             fontWeight = FontWeight.Bold,
                             color = PurpleInk
                         )
-                        IconButton(onClick = { if (displayYear < 2199) displayYear += 1 }) {
-                            Icon(Icons.Filled.ChevronRight, contentDescription = "Tahun berikutnya", tint = PurplePrimary)
+                        IconButton(onClick = { if (displayYear < AppConstants.Bounds.PICKER_MAX_YEAR) displayYear += 1 }) {
+                            Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.cd_next_year), tint = PurplePrimary)
                         }
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PeriodDefaults.MONTH_SHORT_NAMES.chunked(3).forEachIndexed { rowIdx, monthLabels ->
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
+                    monthNames.chunked(AppConstants.Bounds.MONTH_GRID_COLUMNS).forEachIndexed { rowIdx, monthLabels ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
                         ) {
                             monthLabels.forEachIndexed { colIdx, label ->
-                                val monthNum = rowIdx * 3 + colIdx + 1
+                                val monthNum = rowIdx * AppConstants.Bounds.MONTH_GRID_COLUMNS + colIdx + 1
                                 val candidateYm = PeriodDefaults.formatYearMonth(displayYear, monthNum)
                                 val isSelected = candidateYm == initialYm
                                 val isEnabled = minYm == null || candidateYm >= minYm
                                 Surface(
                                     onClick = { if (isEnabled) onSelect(candidateYm) },
                                     enabled = isEnabled,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(Dimens.RadiusField),
                                     color = when {
                                         isSelected -> PurplePrimary
                                         isEnabled -> LavenderSurface
                                         else -> WhiteBg
                                     },
-                                    border = BorderStroke(1.dp, if (isSelected) PurplePrimary else LavenderBorder),
+                                    border = BorderStroke(Dimens.StrokeHairline, if (isSelected) PurplePrimary else LavenderBorder),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
                                         text = label,
                                         textAlign = TextAlign.Center,
-                                        fontSize = 13.sp,
+                                        fontSize = Dimens.TextMd,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         color = when {
                                             isSelected -> WhiteBg
                                             isEnabled -> PurpleInk
                                             else -> MutedText.copy(alpha = 0.4f)
                                         },
-                                        modifier = Modifier.padding(vertical = 10.dp)
+                                        modifier = Modifier.padding(vertical = Dimens.Space10)
                                     )
                                 }
                             }
@@ -510,15 +541,15 @@ private fun MonthYearPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onResetDefault) {
-                Text("Periode Default", color = PurplePrimary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_reset_default_period), color = PurplePrimary, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, LavenderBorder)
-            ) { Text("Batal", color = PurplePrimary) }
+                shape = RoundedCornerShape(Dimens.RadiusPill),
+                border = BorderStroke(Dimens.StrokeHairline, LavenderBorder)
+            ) { Text(stringResource(R.string.action_cancel), color = PurplePrimary) }
         }
     )
 }

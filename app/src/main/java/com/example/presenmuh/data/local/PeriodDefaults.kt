@@ -9,11 +9,6 @@ import java.util.Locale
  */
 object PeriodDefaults {
 
-    val MONTH_SHORT_NAMES = listOf(
-        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-        "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
-    )
-
     /**
      * Returns a rolling 4-month `(bulanAwal, bulanAkhir)` pair in `YYYY-MM` ending at the
      * current month (e.g., Dec 2026 -> `"2026-09"` to `"2026-12"`, Jan 2027 -> `"2026-10"` to `"2027-01"`).
