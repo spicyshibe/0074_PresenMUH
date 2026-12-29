@@ -1,7 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use(::load)
+    }
+}
+
+fun configProp(key: String): String =
+    localProps.getProperty(key)?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(key).orNull?.takeIf { it.isNotBlank() }
+        ?: error("Missing required property '$key' in local.properties or gradle.properties")
 
 android {
     namespace = "com.example.presenmuh"
@@ -17,7 +31,14 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BASE_URL", "\"https://0074-api-presen-muh-mu.vercel.app/\"")
+        buildConfigField("String", "BASE_URL", "\"${configProp("PRESENMUH_BASE_URL")}\"")
+        buildConfigField("String", "EMULATOR_BASE_URL", "\"${configProp("PRESENMUH_EMULATOR_URL")}\"")
+        buildConfigField("String", "USB_BASE_URL", "\"${configProp("PRESENMUH_USB_URL")}\"")
+        buildConfigField("long", "HTTP_CONNECT_TIMEOUT_SECONDS", configProp("PRESENMUH_HTTP_CONNECT_TIMEOUT_SECONDS"))
+        buildConfigField("long", "HTTP_READ_TIMEOUT_SECONDS", configProp("PRESENMUH_HTTP_READ_TIMEOUT_SECONDS"))
+        buildConfigField("long", "HTTP_WRITE_TIMEOUT_SECONDS", configProp("PRESENMUH_HTTP_WRITE_TIMEOUT_SECONDS"))
+        buildConfigField("long", "DEFAULT_TARIF_INSTRUKTUR", configProp("PRESENMUH_DEFAULT_TARIF_INSTRUKTUR"))
+        buildConfigField("long", "DEFAULT_TARIF_ASISTEN", configProp("PRESENMUH_DEFAULT_TARIF_ASISTEN"))
     }
 
     buildTypes {
